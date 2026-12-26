@@ -53,9 +53,9 @@ There is nothing to install or build.
 | Video | S3 Trio64 (PCI, 4 MB): VGA text and graphics, mode X, VESA (VBE 2.0) modes up to 1024x768 in 256, 32,768, 65,536 or 16.7 million colours, linear frame buffer, hardware cursor, 2D engine, DPMS stand-by |
 | Sound | Sound Blaster 16 (DSP 4.05, 8- and 16-bit DMA, CT1745 mixer, OPL3 FM music, MPU-401 port) at A220 I5 D1 H5 P330, plus the PC speaker |
 | Mouse | PS/2 mouse, plus a mouse driver built into the BIOS (INT 33h) |
-| Network | NE2000-compatible card at I/O 300h, IRQ 3, connected to the internet through a built-in NAT router (off by default) |
+| Network | NE2000-compatible card at I/O 300h, IRQ 3, connected to the internet through a built-in NAT router |
 | Ports | One serial port (COM1), one parallel port |
-| Extra disk D: | A folder on your own computer, as a hard disk in DOS |
+| Extra disk D: | A folder on your own computer, as a second hard disk |
 
 The processor has been tested with the SingleStepTests suites (80386 real
 mode: 99.99% bit-exact; 80286: 99.8%), the complete test386.asm suite, and
@@ -114,7 +114,7 @@ Warp-PC has two ways to use your mouse:
   not need to load MOUSE.COM; programs and games that look for a mouse
   (INT 33h) find the BIOS driver straight away. It can be switched off in
   BIOS Setup.
-* **Capture mode** (Windows 3.11, Windows 95, CTMOUSE or MOUSE.COM, which
+* **Capture mode** (OS/2, Windows 3.11, Windows 95, CTMOUSE or MOUSE.COM, which
   talk to the PS/2 mouse themselves): click in the picture and the mouse is
   captured: your pointer disappears and all movement goes to the PC. Press
   **Ctrl+F12** (or switch to another window) to release it.
@@ -143,16 +143,12 @@ that PC directly. **Set up another PC...** in the F12 menu makes another
 one (each with its own hard disk and settings) and starts it; the last PC
 set up is the one that starts next time.
 
-If you used Warp-PC before this version, your existing `WarpPC` folder is
-kept: the set-up window then only asks for a name and renames the folder
-(press Esc to keep it as it is).
-
 The PC's folder contains:
 
 * `warppc.toml`: the settings (see below).
-* `hdd-c.img`: hard disk C: (2 GB). Created empty.
+* `hdd-c.img`: hard disk C: (2 GB). Created empty, with an LVM volume C: for OS/2.
 * `cmos.bin`: the BIOS Setup settings.
-* `HOST`: this folder is hard disk **D:** in DOS.
+* `HOST`: this folder is hard disk **D:** in OS/2.
 * `floppies` and `cdroms`: the default folders for diskette and CD images.
 
 Which PC starts is remembered in `current-pc.txt` in
@@ -160,103 +156,64 @@ Which PC starts is remembered in `current-pc.txt` in
 (Windows) or `~/.config/warppc` (Linux). To use a different folder for one
 start, set the environment variable `WARPPC_HOME`.
 
-## Step by step
+## Installing OS/2 Warp
 
-### 1. Installing MS-DOS 6.22
+OS/2 Warp is IBM software and is not included. You need your own CD images
+(`.iso`): the bootable installation CD and the client CD. These steps were
+tested with OS/2 Warp 4.52 (Convenience Package 2, `os2boot` and `client`
+CDs).
 
-MS-DOS 6.22 is Microsoft software and is therefore not included. You need
-your own installation diskettes as image files (`.img`, `.ima` or `.vfd`,
-three 1.44 MB diskettes).
+A new hard disk is ready for OS/2: it holds one LVM volume **C:** of 2 GB
+that is marked installable, so there is nothing to do in the Logical Volume
+Manager.
 
-1. Put the images in the `floppies` folder.
-2. Start Warp-PC, click the diskette drive and choose **Disk 1**.
-3. Click the RESET button. The PC boots from the diskette and Setup starts.
-4. Choose to configure the unallocated disk space. Setup partitions C:,
-   restarts (press Enter) and formats the disk.
-5. When Setup asks for the next diskette, click the diskette drive twice
-   (eject, then insert the next one) and press Enter.
-6. When Setup is finished, eject the diskette and press Enter (or click
-   RESET). The PC now boots from C:.
+1. Start Warp-PC, click the CD-ROM drive, choose the **boot** CD and click
+   the RESET button. The PC boots from the CD, because the hard disk is still
+   empty.
+2. When the installer asks for the OS/2 Warp CD-ROM, click the CD-ROM drive
+   again, choose the **client** CD and press Enter. It stays in for the rest
+   of the installation.
+3. Press Enter until **Installation Volume Selection** and accept volume C:.
+   Choose **quick format** and then **HPFS**. (A long format works too, but
+   reads the whole disk first.)
+4. The PC copies the first files and restarts from the hard disk. The
+   installer continues in a graphical screen; click in the picture so that
+   the PC gets your mouse (Ctrl+F12 gives it back).
+5. **System Configuration**: the S3 video card is found by itself (accept
+   "S3 86x/96x/Trio... GRADD"). The Sound Blaster 16 is added with its
+   default settings (220, IRQ 5, DMA 1 and 5, MIDI 330), which are right.
+6. **Select the services to install**: choose what you like. In the
+   Configuration window:
+   * *User ID and Password*: make up a password.
+   * *TCP/IP Services*: tick **DHCP Server is available on the LAN**.
+   * *Network Adapters and Protocol Services*: choose **Kingston EtheRx LC
+     ISA Ethernet Adapter** (type K in the list). This is an NE2000 clone;
+     its defaults (300h, IRQ 3) match the card in the PC. OS/2 has no driver
+     under the name NE2000.
+7. Click **Install**. The PC restarts twice by itself and ends at the
+   Workplace Shell. The last window offers extra software from the CD; Exit
+   closes it.
 
-As long as C: has not been partitioned, the host folder D: stays hidden, so
-Setup cannot mistake it for drive C:. After partitioning, D: appears.
+More colours or a larger desktop: OS/2 System > System Setup > System >
+Screen, up to 1024x768 in 16.7 million colours, then shut down and restart.
 
-Then edit `C:\CONFIG.SYS` and `C:\AUTOEXEC.BAT` (for example with `EDIT`):
+Always shut OS/2 down (the button in the WarpCenter) before switching the PC
+off. If you forget, it checks the disk at the next start.
 
-```
-REM CONFIG.SYS
-DEVICE=C:\DOS\HIMEM.SYS
-DEVICE=C:\DOS\EMM386.EXE NOEMS
-DOS=HIGH,UMB
-FILES=40
-BUFFERS=20
-```
+If something in `CONFIG.SYS` goes wrong: press Alt+F1 as soon as the small
+white box appears in the top left corner while OS/2 starts, for a menu with a
+command line and older configurations.
 
-```
-REM AUTOEXEC.BAT
-SET BLASTER=A220 I5 D1 H5 P330 T6
-```
+DOS and Windows 3.1 programs run inside OS/2, in a window or full screen. The
+PC can also run MS-DOS or Windows directly, since its hardware is that of
+[PC-5x86](https://github.com/adalmolen/pc5x86); that program is the better
+choice for it and its manual has the steps.
 
-### 2. The CD-ROM in DOS
+## The network
 
-DOS needs an ATAPI CD-ROM driver and MSCDEX. The driver is not included;
-any generic ATAPI driver works, for example OAKCDROM.SYS (it is on many
-Windows 95/98 boot diskettes). Copy it to `C:\CDROM` and add:
-
-```
-REM CONFIG.SYS
-DEVICEHIGH=C:\CDROM\OAKCDROM.SYS /D:MSCD001
-LASTDRIVE=Z
-```
-
-```
-REM AUTOEXEC.BAT
-LH C:\DOS\MSCDEX.EXE /D:MSCD001
-```
-
-The CD-ROM gets the first free drive letter after D: (usually E:).
-
-You can also boot from a CD: put a bootable CD image in the drive and choose
-"CD-ROM, C:, A:" as the boot order in BIOS Setup (or start with
-`--boot cd`).
-
-### 3. Windows for Workgroups 3.11
-
-Install from your own diskettes. Afterwards, in Windows Setup choose the
-display driver for the **S3 Trio64** (from the S3 driver diskette) for
-800x600 in 256 or 65,536 colours, the **Sound Blaster 16** driver
-(port 220, IRQ 5, DMA 1 and 5) and the **PS/2 mouse**. In Windows, click
-the picture to capture the mouse.
-
-The best display driver is S3's own Windows 3.1 driver for the Trio64
-(version 1.69.02, for example from
-[DOS Days](https://www.dosdays.co.uk/topics/Manufacturers/s3_downloads.php)):
-640x480 up to 1024x768 in 256, 32K, 64K or 16.7 million colours, with
-the 2D engine drawing. Install it with Windows Setup ("Other display"),
-or copy `S3TRIO.DRV`, `VDDS3764.386` and `VGA_ENG.3GR` and set
-`screen-size` and `color-format` in the `[DISPLAY]` section of
-`SYSTEM.INI`.
-
-For 1024x768 in 65,536 or 16.7 million colours without a vendor driver,
-the free VESA driver [vbesvga.drv](https://github.com/PluMGMK/vbesvga.drv)
-works well: run its `SETUP.EXE` from DOS and pick 1024x768 with 16 or 24
-bits. It needs no changes to the PC; it uses the linear frame buffer of
-the VESA BIOS.
-
-Without extra drivers, Windows Setup's "VGA" and "Super VGA (800x600,
-16 colors)" work. The "Super VGA ... 256 colors" entries are for chips of
-other makers and do not find this card; use the S3 driver (or vbesvga.drv
-with 8 bits) for 256 colours instead. For MIDI music add the "Ad Lib" driver in Control
-Panel > Drivers (it plays through the card's FM chip) and keep the MIDI
-Mapper on the "Ad Lib" setup.
-
-Windows 3.1 also works with `EMM386` and `DOS=HIGH,UMB` in `CONFIG.SYS`.
-
-### 4. The network
-
-The network is off by default: the card is there, but no cable is plugged
-in. Switch it on in the control panel (F12, "Network (NAT)"). The PC then
-sits behind a small router of its own:
+The network is on by default; the control panel (F12, "Network (NAT)")
+pulls the cable out. With the cable out, an OS/2 set up for DHCP waits a
+minute at every start. The PC sits behind a small router of its own:
 
 | | |
 |---|---|
@@ -265,53 +222,27 @@ sits behind a small router of its own:
 | DNS server | 10.0.2.3 |
 | Netmask | 255.255.255.0 |
 
-* **DOS**: load the Crynwr NE2000 packet driver (`NE2000 0x60 3 0x300`) and
-  use mTCP: `DHCP`, then `PING`, `HTGET`, `FTP` (passive mode) and so on.
-* **Windows for Workgroups 3.11**: install Microsoft TCP/IP-32 with the
-  NE2000 compatible adapter (I/O 300h, IRQ 3) and DHCP.
-* **Windows 95**: add the "NE2000 Compatible" adapter (I/O 300h, IRQ 3)
-  with TCP/IP and "Obtain an IP address automatically".
+* **OS/2 Warp**: see step 6 above. If you did not tick DHCP during the
+  installation, use OS/2 System > System Setup > TCP/IP Configuration, or
+  type `dhcpstrt -i lan0` in an OS/2 window.
+* The Netscape Communicator that comes with Warp opens plain `http://` pages.
+  Most of today's sites only accept newer encryption than it knows.
 
 Ping works to every address (the answers are generated by Warp-PC when the
 address is reachable). Incoming connections can be forwarded with
 `port_forward` in the settings, for example `port_forward = ["tcp:2121:21"]`
 forwards port 2121 on your computer to the FTP server in the PC.
 
-### 5. Windows 95 (optional)
+## The shared folder D:
 
-Windows 95 can be installed from a CD image: boot from a Windows 95 boot
-diskette with CD-ROM support (or from the CD itself, with the boot order on
-CD-ROM) and run `SETUP` from the CD. To make the PC still start in DOS,
-edit `C:\MSDOS.SYS` after installation (`ATTRIB -R -S -H C:\MSDOS.SYS`) and
-set:
-
-```
-[Options]
-BootGUI=0
-```
-
-Then `WIN` starts Windows 95 from the DOS prompt. Windows 95 can switch the
-PC off itself (APM).
-
-Upgrading an existing Windows 3.1 installation also works: start `SETUP`
-from the CD inside Windows 3.1. Windows 95 recognises the S3 Trio64 by itself
-and runs it at 640x480 with 256 colours; under Display Properties you can
-pick a higher resolution or more colours afterwards. The hard disk uses
-Windows 95's own 32-bit driver (no "MS-DOS compatibility mode"), and the
-Sound Blaster 16 works with the driver Windows 95 installs. The MS-DOS
-Prompt runs in a window or full screen (Alt+Enter). Known issue: after
-switching a DOS box from full screen back to a window, its next output can
-land on the desktop; close and reopen the prompt if that happens.
-
-## The host folder D:
-
-* Everything in the `HOST` folder appears in DOS on D:, with short 8.3
-  names (`My document.txt`, for example, becomes `MYDOCU~1.TXT`).
-* What DOS writes to D: is written back to the folder on your computer: new
-  and changed files, new folders and deletions. This happens as soon as DOS
+* Everything in the `HOST` folder appears in OS/2 (and in its DOS windows) as
+  drive D:, a FAT disk with short 8.3 names (`My document.txt`, for example, becomes `MYDOCU~1.TXT`).
+* D: appears after C: has been formatted; the CD-ROM drive is then E:.
+* What OS/2 writes to D: is written back to the folder on your computer: new
+  and changed files, new folders and deletions. This happens as soon as OS/2
   has not written to D: for one second, via the control panel ("Write host
   folder (D:) now") and when quitting.
-* A file on your computer is only deleted if DOS deletes it and it has not
+* A file on your computer is only deleted if OS/2 deletes it and it has not
   been changed on your computer since the start.
 * Files you put in `HOST` while Warp-PC is running show up after a cold
   boot (reset button, or off and on).
@@ -328,7 +259,7 @@ land on the desktop; close and reopen the prompt if that happens.
 | `cdrom` | CD image at start-up | empty |
 | `host_dir` | folder for D: (empty = no D:) | `HOST` |
 | `host_write_back` | write changes on D: back | `true` |
-| `network` | network (NAT) on | `false` |
+| `network` | network (NAT) on | `true` |
 | `port_forward` | incoming connections, e.g. `["tcp:8080:80"]` | `[]` |
 | `mac_address` | the network card's address | `52:54:00:12:34:56` |
 | `authentic_disk_speed` | disks as fast as in 1995 | `true` |
@@ -349,7 +280,7 @@ settings and the chosen images are saved when you quit.
 ```
 warppc                          normal start
 warppc game.img                 with game.img in drive A:
-warppc win95.iso                with a CD in the CD-ROM drive
+warppc os2boot.iso              with a CD in the CD-ROM drive
 warppc --hdd other.img          a different hard disk image for C:
 warppc --host-dir ~/dosgames    a different folder as D:
 warppc --no-host                without D:
@@ -361,14 +292,22 @@ warppc --new-pc                 set up another PC
 warppc --help                   all options
 ```
 
-For testing there is a headless mode: `--headless --seconds N` runs without
+For testing there is an interactive mode without a window: `--interactive`
+reads commands from standard input (`run SECONDS`, `type TEXT`,
+`mouse DX,DY,BUTTONS`, `cd FILE`, `floppy FILE`, `eject`, `shot FILE.ppm`,
+`text`, `wav FILE`, `reset`, `state`, `quit`) and the PC stands still between
+them. A build with `--features history` records the last two million
+instructions; `WARPPC_HISTORY=file` saves them and `tools/history.py` shows
+them.
+
+There is also a headless mode: `--headless --seconds N` runs without
 a window, `--type "SECONDS:TEXT"` types text (`^` is Enter, `{esc}`,
 `{ctrl+esc}`, `{alt+c}`, `{f8}`, `{down}` and the like are special keys), `--mouse
 "SECONDS:DX,DY,BUTTONS"` moves the mouse, `--screenshot file.ppm`,
 `--dump-text` and `--wav file.wav` save the result, `--fast` skips the
 authentic disk delays and `--trace` prints diagnostics. The environment
 variables `WARPPC_TRACE_INT10`, `_INT13`, `_INT33`, `_ROM`, `_NET`, `_FDC`,
-`_IRQ`, `_FPU`, `_SB` and `_S3CMD` print more; `WARPPC_SHOTS=prefix:from:every`
+`_IRQ`, `_APM`, `_FPU`, `_SB` and `_S3CMD` print more; `WARPPC_SHOTS=prefix:from:every`
 saves a screenshot every few seconds of emulated time, `WARPPC_TRACE_IO=SECONDS`
 prints all port I/O from that moment and `WARPPC_CLOCK=UNIX_SECONDS` fixes the
 real-time clock so that runs repeat exactly. At the end of a headless run
@@ -402,8 +341,10 @@ The only external libraries are minifb (window, a patched copy in
 
 ## Known limitations
 
-* The keyboard follows the US layout, like MS-DOS without `KEYB`.
-* No synthesiser behind the MPU-401 MIDI port (use FM music).
+* Your keys are passed on as a US keyboard; choose United States in OS/2.
+* In OS/2 the mouse pointer moves about half as fast vertically as
+  horizontally.
+* No synthesiser behind the MPU-401 MIDI port (MIDI files play through the FM chip).
 * The CD-ROM drive reads only; it cannot burn.
 * The network has no IPv6.
 * Speed: the processor is an interpreter that counts 486 clock cycles. On a

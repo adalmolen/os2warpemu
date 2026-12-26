@@ -759,7 +759,8 @@ pub fn int19(b: &mut Bios, c: &mut Cpu, bus: &mut Bus, _now: u64) {
         _ => &[0, 1, 2],
     };
     let mut found: Option<(u16, Vec<u8>, u8)> = None;
-    for &dev in order {
+    let failed = b.post.boot_failed;
+    for &dev in order.iter().filter(|&&d| failed & 1 << d == 0) {
         match dev {
             0 => {
                 if let Some(d) = bus.dev.floppy[0].as_mut() {

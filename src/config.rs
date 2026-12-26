@@ -56,7 +56,7 @@ impl Default for Config {
             cdrom: String::new(),
             host_dir: "HOST".into(),
             host_write_back: true,
-            network: false,
+            network: true,
             port_forward: Vec::new(),
             mac_address: "52:54:00:12:34:56".into(),
             authentic_disk_speed: true,

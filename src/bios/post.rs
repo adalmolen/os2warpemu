@@ -26,6 +26,8 @@ pub struct Post {
     setup: SetupState,
     /// waiting for a key after "No boot device available"
     no_boot_wait: bool,
+    /// devices (bit 0 = A:, 1 = C:, 2 = CD) whose boot program gave up with INT 18h
+    pub boot_failed: u8,
     summary_until: u64,
 }
 
@@ -579,6 +581,7 @@ pub fn service(m: &mut Machine) {
         }
         Stage::Boot => {
             b.post.stage = Stage::Init;
+            b.post.boot_failed = 0;
             set_bda16(c, bus, 0x72, 0);
             let row = bda16(c, bus, 0x50) as u32 >> 8;
             video::set_cursor(c, bus, 0, row, 0);
@@ -601,6 +604,7 @@ pub fn no_boot_device(b: &mut Bios, c: &mut Cpu, bus: &mut Bus) {
     }
     if take_key(c, bus).is_some() {
         b.post.no_boot_wait = false;
+        b.post.boot_failed = 0;
         disk::int19(b, c, bus, 0);
         return;
     }
@@ -609,19 +613,14 @@ pub fn no_boot_device(b: &mut Bios, c: &mut Cpu, bus: &mut Bus) {
     b.wait(c, n, None);
 }
 
-/// INT 18h: boot failure (called by a boot sector that cannot boot).
-pub fn int18(b: &mut Bios, c: &mut Cpu, bus: &mut Bus, _now: u64) {
-    if !b.post.no_boot_wait {
-        b.post.no_boot_wait = true;
-        video::print(b, c, bus, "\r\nNo boot device available.\r\nInsert a system diskette and press any key\r\n", ATTR);
-        let start = bda16(c, bus, 0x80);
-        set_bda16(c, bus, 0x1A, start);
-        set_bda16(c, bus, 0x1C, start);
-    }
-    if take_key(c, bus).is_some() {
-        b.post.no_boot_wait = false;
-        disk::int19(b, c, bus, 0);
-        return;
-    }
-    b.wait(c, 0x18, None);
+/// INT 18h: a boot program could not boot (such as the MBR of a new, not yet
+/// formatted disk). Go on with the next device of the boot order.
+pub fn int18(b: &mut Bios, c: &mut Cpu, bus: &mut Bus, now: u64) {
+    b.post.boot_failed |= match b.disk.boot_drive {
+        Some(0x00) => 1,
+        Some(0x80) => 2,
+        Some(_) => 4,
+        None => 7,
+    };
+    disk::int19(b, c, bus, now);
 }

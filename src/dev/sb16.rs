@@ -43,6 +43,11 @@ pub struct Sb16 {
     pub irq8: bool,
     pub irq16: bool,
     pub irq_mpu: bool,
+    /// periodic timer of the DSP (commands 4Eh/4Fh): period and time left in
+    /// ns. OS/2's SB16D2.SYS paces MIDI files with it.
+    timer_ns: u64,
+    timer_left: u64,
+    irq_timer: bool,
     pub irq_raise: bool,
     acc_ns: u64,
     pub out_l: i32,
@@ -73,7 +78,7 @@ impl Default for Sb16 {
 fn param_count(c: u8) -> usize {
     match c {
         0x04 | 0x08 | 0x0F | 0x10 | 0x38 | 0x40 | 0xE0 | 0xE4 | 0xE2 => 1,
-        0x05 | 0x0E | 0x14 | 0x16 | 0x17 | 0x24 | 0x48 | 0x74 | 0x75 | 0x76 | 0x77 | 0x80 | 0x91 | 0x99 | 0x41 | 0x42 => 2,
+        0x05 | 0x0E | 0x14 | 0x16 | 0x17 | 0x24 | 0x48 | 0x74 | 0x75 | 0x76 | 0x77 | 0x80 | 0x91 | 0x99 | 0x41 | 0x42 | 0x4E | 0x4F => 2,
         0xB0..=0xCF => 3,
         _ => 0,
     }
@@ -109,6 +114,9 @@ impl Sb16 {
             irq8: false,
             irq16: false,
             irq_mpu: false,
+            timer_ns: 0,
+            timer_left: 0,
+            irq_timer: false,
             irq_raise: false,
             acc_ns: 0,
             out_l: 0,
@@ -196,7 +204,7 @@ impl Sb16 {
 
     fn mixer_read(&self, i: u8) -> u8 {
         match i {
-            0x82 => (self.irq8 as u8) | (self.irq16 as u8) << 1 | (self.irq_mpu as u8) << 2 | 0x20,
+            0x82 => (self.irq8 as u8) | (self.irq16 as u8) << 1 | (self.irq_mpu as u8) << 2 | (self.irq_timer as u8) << 3 | 0x20,
             _ => self.mixer[i as usize],
         }
     }
@@ -212,6 +220,8 @@ impl Sb16 {
         self.speaker = false;
         self.irq8 = false;
         self.irq16 = false;
+        self.irq_timer = false;
+        self.timer_ns = 0;
         self.out_l = 0;
         self.out_r = 0;
         self.sample_hold.clear();
@@ -246,12 +256,21 @@ impl Sb16 {
             0x5 => self.mixer_read(self.mixer_idx),
             0xA => self.out.pop_front().unwrap_or(0xFF),
             0xC => 0x7F,
+            0xD => {
+                // acknowledges the timer interrupt; a handler that served only
+                // one of two causes gets called again for the other
+                self.irq_raise |= self.irq_timer && (self.irq8 || self.irq16);
+                self.irq_timer = false;
+                0x7F
+            }
             0xE => {
                 self.irq8 = false;
+                self.irq_raise |= self.irq_timer;
                 if self.out.is_empty() { 0x7F } else { 0xFF }
             }
             0xF => {
                 self.irq16 = false;
+                self.irq_raise |= self.irq_timer;
                 0xFF
             }
             _ => 0xFF,
@@ -429,6 +448,11 @@ impl Sb16 {
             0x40 => self.rate = 1_000_000 / (256 - p[0] as u32).max(1),
             0x41 | 0x42 => self.rate = ((p[0] as u32) << 8 | p[1] as u32).clamp(4000, 48000),
             0x48 => self.block8 = w(p),
+            0x4E => self.timer_ns = 0,
+            0x4F => {
+                self.timer_ns = w(p).max(100) as u64 * 1000;
+                self.timer_left = self.timer_ns;
+            }
             0xB0..=0xCF => {
                 let sixteen = c & 0xF0 == 0xB0;
                 let auto = c & 0x04 != 0;
@@ -471,9 +495,23 @@ impl Sb16 {
         }
     }
 
+    fn run_timer(&mut self, dt: u64) {
+        if self.timer_ns == 0 {
+            return;
+        }
+        if self.timer_left > dt {
+            self.timer_left -= dt;
+        } else {
+            self.timer_left = (self.timer_left + self.timer_ns).saturating_sub(dt).max(1);
+            self.irq_timer = true;
+            self.irq_raise = true;
+        }
+    }
+
     /// Transfer units (bytes or words) needed for the next `dt` ns, and the
     /// DMA channel to fetch them from.
     pub fn units_due(&mut self, dt: u64) -> (u32, usize) {
+        self.run_timer(dt);
         let ch = if self.dma16 { 5 } else { 1 };
         if !self.active || self.paused {
             self.acc_ns = 0;
