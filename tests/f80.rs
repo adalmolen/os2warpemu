@@ -3,7 +3,7 @@
 //! precisions, plus identities for the transcendental functions and the
 //! Pentium FDIV test value.
 
-use pc5x86::cpu::f80::{self, Env, F80};
+use warppc::cpu::f80::{self, Env, F80};
 
 fn parse(s: &str) -> F80 {
     let p: Vec<&str> = s.split(':').collect();
@@ -56,7 +56,7 @@ fn fdiv_bug_absent() {
 /// FST/FSTP to single and double precision must match the host conversion.
 #[test]
 fn store_float_and_double() {
-    use pc5x86::cpu::f80::{F80, to_float_bits};
+    use warppc::cpu::f80::{F80, to_float_bits};
     let vals: [f64; 12] = [1.0, -1.0, 327680.0, 3170.0, 0.1, -123.456, 1e300, 1e-300, 3.5e38, 1.17e-38, 100.0, 6.02e23];
     for v in vals {
         let mut fl = 0;

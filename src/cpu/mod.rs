@@ -1000,6 +1000,8 @@ impl Cpu {
         self.eip_start = self.eip;
         self.esp_start = self.r[ESP];
         self.inhibit = false;
+        #[cfg(feature = "history")]
+        self.history_record(bus);
         let tf = self.eflags & TF != 0;
         let r = self.exec(bus);
         self.icount += 1;
@@ -1035,6 +1037,8 @@ impl Cpu {
     pub fn exception(&mut self, bus: &mut Bus, f: Fault) -> bool {
         let contributory = |v: u8| matches!(v, 0 | 10 | 11 | 12 | 13);
         let mut f = f;
+        #[cfg(feature = "history")]
+        self.history_fault(bus, f);
         loop {
             if self.in_fault >= 3 {
                 self.in_fault = 0;
@@ -1067,6 +1071,86 @@ impl Cpu {
                     self.eip = self.eip_start;
                 }
             }
+        }
+    }
+}
+
+/// Debugging (cargo feature `history`): keeps the last instructions and
+/// writes them to `WARPPC_HISTORY=file` when the exception named by
+/// `WARPPC_HISTORY_AT=vector:address` happens (address: CR2 for vector 14,
+/// otherwise EIP; hexadecimal). One line per instruction: linear address,
+/// CS, 16/32 bit, registers and code bytes, for tools/history.py.
+#[cfg(feature = "history")]
+mod history {
+    use super::*;
+    use std::cell::RefCell;
+
+    const LEN: usize = 1 << 21;
+    #[derive(Clone, Copy, Default)]
+    pub struct Rec {
+        r: [u32; 8],
+        sel: [u16; 6],
+        lin: u32,
+        big: bool,
+        fl: u32,
+        code: [u8; 12],
+    }
+    thread_local! {
+        static RING: RefCell<(Vec<Rec>, usize)> = RefCell::new((vec![Rec::default(); LEN], 0));
+        static AT: Option<(u8, u32)> = std::env::var("WARPPC_HISTORY_AT").ok().and_then(|s| {
+            let (v, a) = s.split_once(':')?;
+            Some((u8::from_str_radix(v, 16).ok()?, u32::from_str_radix(a, 16).ok()?))
+        });
+    }
+
+    impl Cpu {
+        pub(super) fn history_record(&mut self, bus: &mut Bus) {
+            if AT.with(|a| a.is_none()) {
+                return;
+            }
+            let lin = self.seg[CS].base.wrapping_add(self.eip);
+            let mut code = [0u8; 12];
+            if let Some(p) = self.peek_translate(bus, lin) {
+                for (i, b) in code.iter_mut().enumerate() {
+                    if (p & 0xFFF) + (i as u32) < 0x1000 && p < 0xA0000 || p >= 0x10_0000 && p < bus.ram.len() as u32 - 16 {
+                        *b = bus.ram[p as usize + i];
+                    }
+                }
+            }
+            let mut sel = [0u16; 6];
+            for (i, s) in sel.iter_mut().enumerate() {
+                *s = self.seg[i].sel;
+            }
+            let rec = Rec { r: self.r, sel, lin, big: self.seg[CS].big(), fl: self.eflags, code };
+            RING.with(|h| {
+                let h = &mut *h.borrow_mut();
+                h.0[h.1 & (LEN - 1)] = rec;
+                h.1 += 1;
+            });
+        }
+
+        pub(super) fn history_fault(&mut self, _bus: &mut Bus, f: Fault) {
+            use std::io::Write;
+            let at = AT.with(|a| *a);
+            let addr = if f.vector == 14 { self.cr2 } else { self.eip_start };
+            if at != Some((f.vector, addr)) {
+                return;
+            }
+            let Ok(p) = std::env::var("WARPPC_HISTORY") else { return };
+            let mut o = std::io::BufWriter::new(std::fs::File::create(p).expect("history file"));
+            RING.with(|h| {
+                let h = h.borrow();
+                for n in h.1.saturating_sub(LEN)..h.1 {
+                    let e = &h.0[n & (LEN - 1)];
+                    let _ = write!(o, "{:08x} {} {:08x}", e.lin, if e.big { 32 } else { 16 }, e.fl);
+                    e.r.iter().for_each(|v| { let _ = write!(o, " {v:08x}"); });
+                    e.sel.iter().for_each(|v| { let _ = write!(o, " {v:04x}"); });
+                    let _ = write!(o, " ");
+                    e.code.iter().for_each(|v| { let _ = write!(o, "{v:02x}"); });
+                    let _ = writeln!(o);
+                }
+            });
+            eprintln!("history written at fault {:02X} {addr:08X}", f.vector);
         }
     }
 }

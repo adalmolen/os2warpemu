@@ -76,7 +76,7 @@ where
                     }
                 }
             },
-            |e| eprintln!("pc5x86: audio: {e}"),
+            |e| eprintln!("warppc: audio: {e}"),
             None,
         )
         .ok()

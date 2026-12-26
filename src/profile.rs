@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 
 /// Settings file name inside a PC folder.
-pub const SETTINGS: &str = "pc5x86.toml";
+pub const SETTINGS: &str = "warppc.toml";
 
 fn home() -> PathBuf {
     PathBuf::from(std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")).unwrap_or_else(|_| ".".into()))
@@ -13,33 +13,26 @@ fn home() -> PathBuf {
 
 /// The file that remembers the current PC folder.
 pub fn registry_path() -> PathBuf {
-    if let Ok(d) = std::env::var("PC5X86_REGISTRY") {
+    if let Ok(d) = std::env::var("WARPPC_REGISTRY") {
         return PathBuf::from(d);
     }
     let dir = if cfg!(target_os = "macos") {
-        home().join("Library/Application Support/PC-5x86")
+        home().join("Library/Application Support/Warp-PC")
     } else if cfg!(windows) {
-        std::env::var("APPDATA").map(PathBuf::from).unwrap_or_else(|_| home()).join("PC-5x86")
+        std::env::var("APPDATA").map(PathBuf::from).unwrap_or_else(|_| home()).join("Warp-PC")
     } else {
-        std::env::var("XDG_CONFIG_HOME").map(PathBuf::from).unwrap_or_else(|_| home().join(".config")).join("pc5x86")
+        std::env::var("XDG_CONFIG_HOME").map(PathBuf::from).unwrap_or_else(|_| home().join(".config")).join("warppc")
     };
     dir.join("current-pc.txt")
 }
 
 /// The folder of the PC to start, if one has been set up.
 pub fn current() -> Option<PathBuf> {
-    if let Ok(d) = std::env::var("PC5X86_HOME") {
+    if let Ok(d) = std::env::var("WARPPC_HOME") {
         return Some(PathBuf::from(d));
     }
-    if let Ok(s) = std::fs::read_to_string(registry_path()) {
-        let p = PathBuf::from(s.trim());
-        if p.join(SETTINGS).is_file() {
-            return Some(p);
-        }
-    }
-    // the folder used before PCs had names
-    let legacy = home().join("PC5x86");
-    legacy.join(SETTINGS).is_file().then_some(legacy)
+    let p = PathBuf::from(std::fs::read_to_string(registry_path()).ok()?.trim());
+    p.join(SETTINGS).is_file().then_some(p)
 }
 
 /// Remember `dir` as the PC to start next time.

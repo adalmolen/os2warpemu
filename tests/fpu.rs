@@ -4,8 +4,8 @@
 //! A real 486 is accurate to within one unit in the last place for these
 //! instructions; we require the same.
 
-use pc5x86::bus::Bus;
-use pc5x86::cpu::Cpu;
+use warppc::bus::Bus;
+use warppc::cpu::Cpu;
 
 fn parse(s: &str) -> [u8; 10] {
     let p: Vec<&str> = s.split(':').collect();
@@ -101,7 +101,7 @@ fn transcendental_vectors() {
 
 fn ext(v: f64) -> [u8; 10] {
     let mut fl = 0;
-    let f = pc5x86::cpu::f80::F80::from_f64_bits(v.to_bits(), &mut fl);
+    let f = warppc::cpu::f80::F80::from_f64_bits(v.to_bits(), &mut fl);
     let mut b = [0u8; 10];
     b[..8].copy_from_slice(&f.man.to_le_bytes());
     let se = f.exp | if f.sign { 0x8000 } else { 0 };

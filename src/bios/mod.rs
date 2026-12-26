@@ -1,4 +1,4 @@
-//! PC-5x86 system BIOS and video BIOS (high level emulation).
+//! Warp-PC system BIOS and video BIOS (high level emulation).
 //!
 //! The ROMs contain small x86 stubs; the services themselves are written in
 //! Rust and work on the emulated hardware the way a real BIOS would (BIOS
@@ -90,6 +90,7 @@ pub struct Bios {
     setup_backup: Option<Vec<u8>>,
     pub power_off_request: bool,
     pub apm_idle: bool,
+    trace_apm: bool,
     pub event_wait: Option<(u32, u64)>,
     beep_off_at: Option<u64>,
     pub trace_rom: bool,
@@ -273,11 +274,12 @@ impl Bios {
             apm_idle: false,
             event_wait: None,
             beep_off_at: None,
-            trace_rom: std::env::var_os("PC5X86_TRACE_ROM").is_some(),
-            trace13: std::env::var_os("PC5X86_TRACE_INT13").is_some(),
-            trace10: std::env::var_os("PC5X86_TRACE_INT10").is_some(),
+            trace_rom: std::env::var_os("WARPPC_TRACE_ROM").is_some(),
+            trace13: std::env::var_os("WARPPC_TRACE_INT13").is_some(),
+            trace_apm: std::env::var_os("WARPPC_TRACE_APM").is_some(),
+            trace10: std::env::var_os("WARPPC_TRACE_INT10").is_some(),
             trace_after_mode: 0,
-            trace33: std::env::var_os("PC5X86_TRACE_INT33").is_some(),
+            trace33: std::env::var_os("WARPPC_TRACE_INT33").is_some(),
             quick_boot: false,
             boot_override: None,
             messages: Vec::new(),
@@ -378,9 +380,14 @@ impl Bios {
         put(f, OFF_EOI_S, &[0x50, 0xB0, 0x20, 0xE6, 0xA0, 0xE6, 0x20, 0x58, 0xCF]);
         // INT 71h (IRQ 9) -> INT 0Ah
         put(f, OFF_INT71, &[0x50, 0xB0, 0x20, 0xE6, 0xA0, 0x58, 0xCD, 0x0A, 0xCF]);
+        // The idle call (AL=5) really waits for an interrupt: OS/2 makes it with interrupts
+        // off and counts on the BIOS to let them in, as real ones do.
+        // CMP AL,5 / JNE / PUSHF / STI / HLT / POPF, then the trap and RETF
+        const APM_ENTRY: [u8; 14] =
+            [0x3C, 0x05, 0x75, 0x04, 0x9C, 0xFB, 0xF4, 0x9D, 0xE6, 0xE7, 0xEB, 0x01, SVC_APM, 0xCB];
         // protected mode entries (16- and 32-bit RETF use the segment's size)
-        put(f, OFF_APM16, &[0xE6, 0xE7, 0xEB, 0x01, SVC_APM, 0xCB]);
-        put(f, OFF_APM32, &[0xE6, 0xE7, 0xEB, 0x01, SVC_APM, 0xCB]);
+        put(f, OFF_APM16, &APM_ENTRY);
+        put(f, OFF_APM32, &APM_ENTRY);
         put(f, OFF_PCI32, &[0xE6, 0xE7, 0xEB, 0x01, SVC_PCI32, 0xCB]);
         put(f, OFF_BIOS32, &[0xE6, 0xE7, 0xEB, 0x01, SVC_BIOS32, 0xCB]);
         // BIOS32 service directory "_32_"
@@ -413,7 +420,7 @@ impl Bios {
         v[2] = 0x40; // 32 KB
         v[3] = 0xCB; // init entry: retf (initialised by the system BIOS)
         put(&mut v, 0x1E, b"IBM");
-        put(&mut v, 0x40, b"PC-5x86 SVGA BIOS v1.07 (C) 1995\0");
+        put(&mut v, 0x40, b"Warp-PC SVGA BIOS v1.07 (C) 1995\0");
         video::install_rom(&mut v);
         // checksum
         let sum: u8 = v.iter().fold(0u8, |a, &b| a.wrapping_add(b));
@@ -680,7 +687,7 @@ impl Bios {
     // ------------------------------------------------------------ INT 14 / 1A
     fn int14(&mut self, cpu: &mut Cpu, bus: &mut Bus) {
         let port = dx(cpu);
-        if port > 1 {
+        if port > 0 {
             set_hi(cpu, EAX, 0x80);
             return;
         }
@@ -689,8 +696,7 @@ impl Bios {
                 set16(cpu, EAX, 0x6000);
             }
             0x01 => {
-                let base = if port == 0 { 0x3F8 } else { 0x2F8 };
-                bus.dev.uart[port as usize].write(base, al(cpu));
+                bus.dev.uart.write(0x3F8, al(cpu));
                 set_hi(cpu, EAX, 0x60);
             }
             0x02 => set_hi(cpu, EAX, 0x80),
@@ -942,6 +948,9 @@ impl Bios {
     // ------------------------------------------------------------ APM 1.2
     fn apm(&mut self, cpu: &mut Cpu, bus: &mut Bus, _now: u64, pm: bool) {
         let f = al(cpu);
+        if self.trace_apm {
+            eprintln!("apm {:04x} bx={:04x} cx={:04x} pm={} if={} t={}", ax(cpu), bx(cpu), cx(cpu), pm, cpu.eflags & IF != 0, _now);
+        }
         let ok = |cpu: &mut Cpu| {
             set_hi(cpu, EAX, 0);
             set_cf(cpu, false);
@@ -988,9 +997,9 @@ impl Bios {
                 }
             }
             0x05 => {
-                // CPU idle: halt until the next interrupt
+                // CPU idle: halt until the next interrupt (APM_ENTRY did so already)
                 ok(cpu);
-                if cpu.eflags & IF != 0 {
+                if !pm && cpu.eflags & IF != 0 {
                     cpu.halted = true;
                 }
                 self.apm_idle = true;
@@ -1015,7 +1024,6 @@ impl Bios {
             }
             _ => err(cpu, 0x86),
         }
-        let _ = pm;
     }
 
     // ------------------------------------------------------------ PCI BIOS
@@ -1152,11 +1160,10 @@ pub fn init_ivt_bda(cpu: &mut Cpu, bus: &mut Bus) {
         set_bda8(cpu, bus, off, 0);
     }
     set_bda16(cpu, bus, 0x00, 0x3F8);
-    set_bda16(cpu, bus, 0x02, 0x2F8);
     set_bda16(cpu, bus, 0x08, 0x378);
     set_bda16(cpu, bus, 0x0E, EBDA_SEG);
     let floppy = bus.dev.floppy[0].is_some() as u16 | 1; // drive A: is installed
-    set_bda16(cpu, bus, 0x10, 0x4406 | floppy);
+    set_bda16(cpu, bus, 0x10, 0x4206 | floppy);
     set_bda16(cpu, bus, 0x13, 639);
     set_bda16(cpu, bus, 0x1A, 0x1E);
     set_bda16(cpu, bus, 0x1C, 0x1E);

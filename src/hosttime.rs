@@ -79,8 +79,8 @@ mod sys {
 
 /// Local time now, as seconds since 1970 in the local time zone.
 pub fn local_now() -> i64 {
-    // PC5X86_CLOCK=seconds pins the start time (reproducible test runs)
-    if let Some(t) = std::env::var("PC5X86_CLOCK").ok().and_then(|s| s.parse::<i64>().ok()) {
+    // WARPPC_CLOCK=seconds pins the start time (reproducible test runs)
+    if let Some(t) = std::env::var("WARPPC_CLOCK").ok().and_then(|s| s.parse::<i64>().ok()) {
         return t;
     }
     let t = unix_now();

@@ -1,4 +1,4 @@
-//! System bus of the PC-5x86: physical memory map and I/O port decoding.
+//! System bus of the Warp-PC: physical memory map and I/O port decoding.
 //!
 //! Memory map:
 //! - 000000-09FFFF conventional RAM
@@ -12,10 +12,10 @@
 
 use crate::machine::Devices;
 
-pub const RAM_SIZE: usize = 8 * 1024 * 1024;
+pub const RAM_SIZE: usize = 64 * 1024 * 1024;
 /// Memory sizes the settings accept (MB).
-pub const RAM_MB_MIN: u32 = 2;
-pub const RAM_MB_MAX: u32 = 64;
+pub const RAM_MB_MIN: u32 = 16;
+pub const RAM_MB_MAX: u32 = 256;
 pub const LFB_BASE: u32 = 0xE000_0000;
 
 pub struct Bus {

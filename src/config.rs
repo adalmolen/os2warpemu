@@ -1,4 +1,4 @@
-//! Settings file (`pc5x86.toml` in the PC5x86 folder).
+//! Settings file (`warppc.toml` in the WarpPC folder).
 //!
 //! A small reader and writer for the flat `key = value` subset of TOML the
 //! settings need (strings, booleans, numbers and arrays of strings), so no
@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 pub struct Config {
     /// Name of this PC (window title).
     pub name: String,
-    /// Hard disk image for drive C: (512 MB). Created empty when missing.
+    /// Hard disk image for drive C: (2 GB). Created empty when missing.
     pub hdd: String,
     /// Diskette image in drive A: at power on.
     pub floppy_a: String,
@@ -28,7 +28,7 @@ pub struct Config {
     pub mac_address: String,
     /// Diskette, hard disk and CD-ROM at the speed of the real drives.
     pub authentic_disk_speed: bool,
-    /// Installed memory in MB (2 - 64).
+    /// Installed memory in MB (16 - 256).
     pub memory_mb: u32,
     /// 133 MHz (on) or about 25 MHz 486 speed (off).
     pub turbo: bool,
@@ -50,7 +50,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Config {
-            name: "PC-5x86".into(),
+            name: "Warp-PC".into(),
             hdd: "hdd-c.img".into(),
             floppy_a: String::new(),
             cdrom: String::new(),
@@ -60,7 +60,7 @@ impl Default for Config {
             port_forward: Vec::new(),
             mac_address: "52:54:00:12:34:56".into(),
             authentic_disk_speed: true,
-            memory_mb: 8,
+            memory_mb: 64,
             turbo: true,
             unlimited_speed: false,
             drive_sounds: true,
@@ -73,13 +73,13 @@ impl Default for Config {
     }
 }
 
-/// The PC5x86 folder (`~/PC5x86`, or `PC5X86_HOME`).
+/// The WarpPC folder (`~/WarpPC`, or `WARPPC_HOME`).
 pub fn data_dir() -> PathBuf {
-    if let Ok(d) = std::env::var("PC5X86_HOME") {
+    if let Ok(d) = std::env::var("WARPPC_HOME") {
         return PathBuf::from(d);
     }
     let home = std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")).unwrap_or_else(|_| ".".into());
-    PathBuf::from(home).join("PC5x86")
+    PathBuf::from(home).join("WarpPC")
 }
 
 #[derive(Debug, PartialEq)]
@@ -198,7 +198,7 @@ impl Config {
     }
 
     pub fn to_toml(&self) -> String {
-        let mut s = String::from("# PC-5x86 emulator settings\n# Paths are relative to this folder unless absolute.\n\n");
+        let mut s = String::from("# Warp-PC emulator settings\n# Paths are relative to this folder unless absolute.\n\n");
         let b = |v: bool| if v { "true" } else { "false" };
         let list: Vec<String> = self.port_forward.iter().map(|x| esc(x)).collect();
         s += &format!("name = {}\n", esc(&self.name));
@@ -227,7 +227,7 @@ impl Config {
         if let Ok(s) = std::fs::read_to_string(path) {
             let (c, errors) = Config::parse(&s);
             for e in errors {
-                eprintln!("pc5x86: {}: {}", path.display(), e);
+                eprintln!("warppc: {}: {}", path.display(), e);
             }
             return c;
         }

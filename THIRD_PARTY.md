@@ -1,6 +1,6 @@
 # Third-party components
 
-PC-5x86 itself is licensed under the GNU General Public License v3.0 (see
+Warp-PC itself is licensed under the GNU General Public License v3.0 (see
 `LICENSE`). It includes the components below. Their licences allow use in a
 GPL-3.0 program.
 

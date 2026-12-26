@@ -1,4 +1,4 @@
-//! Emulated peripherals of the PC-5x86.
+//! Emulated peripherals of the Warp-PC.
 
 pub mod cdimage;
 pub mod cmos;

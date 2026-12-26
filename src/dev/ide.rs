@@ -287,7 +287,7 @@ pub struct Channel {
 
 impl Channel {
     pub fn new() -> Channel {
-        Channel { drives: [None, None], sel: 0, feature: 0, count: 1, sector: 1, cyl: 0, head: 0, hob: [0; 4], devctl: 0, irq: false, now: 0, authentic: false, trace: std::env::var_os("PC5X86_TRACE_ATAPI").is_some(), disk_written: false, fake_cmd: None }
+        Channel { drives: [None, None], sel: 0, feature: 0, count: 1, sector: 1, cyl: 0, head: 0, hob: [0; 4], devctl: 0, irq: false, now: 0, authentic: false, trace: std::env::var_os("WARPPC_TRACE_ATAPI").is_some(), disk_written: false, fake_cmd: None }
     }
 
     pub fn reset(&mut self) {
@@ -338,6 +338,12 @@ impl Channel {
 
     // ------------------------------------------------------------ registers
     pub fn read(&mut self, reg: u16) -> u8 {
+        if self.drives[self.sel].is_none() {
+            // nobody answers for a missing drive: the lines float high. With
+            // the 00h status of later drives, OS/2 waits half a minute for
+            // the drive to become ready.
+            return 0xFF;
+        }
         match reg {
             0 => self.data_read() as u8,
             1 => self.cur().map(|d| d.error).unwrap_or(0),
@@ -353,7 +359,6 @@ impl Channel {
 
     pub fn status(&mut self) -> u8 {
         let now = self.now;
-        let other = self.drives[self.sel ^ 1].is_some();
         match self.cur() {
             Some(d) => {
                 if d.busy_until > now && d.status & ST_BSY != 0 {
@@ -361,13 +366,7 @@ impl Channel {
                 }
                 d.status
             }
-            None => {
-                if other {
-                    0
-                } else {
-                    0xFF
-                }
-            }
+            None => 0xFF,
         }
     }
 
@@ -667,7 +666,7 @@ impl Channel {
         id[4] = (512 * a.spt) as u16;
         id[5] = 512;
         id[6] = a.spt as u16;
-        put_string(&mut id, 10, 10, "PC5X86-0001");
+        put_string(&mut id, 10, 10, "WARPPC-0001");
         id[20] = 3;
         id[21] = 256;
         put_string(&mut id, 23, 4, "1.07");
@@ -950,9 +949,9 @@ impl Channel {
     fn identify_atapi() -> [u16; 256] {
         let mut id = [0u16; 256];
         id[0] = 0x85C0;
-        put_string(&mut id, 10, 10, "PC5X86-CD01");
+        put_string(&mut id, 10, 10, "WARPPC-CD01");
         put_string(&mut id, 23, 4, "1.07");
-        put_string(&mut id, 27, 20, "PC-5x86 CD-ROM 4X");
+        put_string(&mut id, 27, 20, "Warp-PC CD-ROM 4X");
         id[49] = 0x0200;
         id[51] = 0x0200;
         id[53] = 0x0002;
@@ -1074,7 +1073,7 @@ impl Channel {
                 r[2] = 0x00;
                 r[3] = 0x21;
                 r[4] = 31;
-                r[8..16].copy_from_slice(b"PC5X86  ");
+                r[8..16].copy_from_slice(b"WARPPC  ");
                 r[16..32].copy_from_slice(b"CD-ROM 4X       ");
                 r[32..36].copy_from_slice(b"1.07");
                 self.packet_data(&r, p[4] as usize);

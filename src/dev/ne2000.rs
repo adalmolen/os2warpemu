@@ -1,13 +1,14 @@
 //! NE2000-compatible ISA network card: National DP8390 core with 16 KB of
 //! buffer memory (pages 40h-7Fh), remote DMA through the data port and a
-//! station-address PROM. Fixed resources: I/O 300h-31Fh, IRQ 10.
+//! station-address PROM. Fixed resources: I/O 300h-31Fh, IRQ 3 (what OS/2's
+//! driver for NE2000 compatible cards expects; there is no COM2).
 //!
 //! Frames the guest transmits are queued in `tx`; frames for the guest are
 //! offered with `receive`. Whether a cable is connected (network on) is
 //! decided by the owner: with the network off frames are simply not passed on.
 
 pub const IO_BASE: u16 = 0x300;
-pub const IRQ: u8 = 10;
+pub const IRQ: u8 = 3;
 
 const MEM_START: usize = 0x4000;
 const MEM_END: usize = 0x8000;

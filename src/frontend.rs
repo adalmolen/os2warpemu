@@ -303,7 +303,7 @@ fn draw_scene(bg: &mut [u32]) {
     cv.rounded(Rect::new(GX - 9, GY - 8, GW + 18, GH + 16), 20, rgb(0x0E, 0x10, 0x0F), rgb(0x0B, 0x0C, 0x0C));
     // badge and controls below the picture
     let by = MY + MH - 64;
-    cv.text(MX + 54, by, "PC-5x86", rgb(0x4A, 0x55, 0x72), 2);
+    cv.text(MX + 54, by, "Warp-PC", rgb(0x4A, 0x55, 0x72), 2);
     cv.text(MX + 186, by + 14, "SVGA 1024", rgb(0x6E, 0x6A, 0x60), 1);
     for i in 0..6 {
         let kx = MX + MW - 384 + 36 * i;
@@ -361,7 +361,7 @@ fn draw_scene(bg: &mut [u32]) {
     cv.fill(Rect::new(TX + 261, TY + 308, 2, 12), rgb(0x50, 0x4E, 0x4A));
     cv.text8(TX + 248, TY + 330, "LOCK", rgb(0x6A, 0x66, 0x5C));
     // badge and louvres
-    cv.text(TX + 96, TY + 482, "PC-5x86", rgb(0x4A, 0x55, 0x72), 2);
+    cv.text(TX + 96, TY + 482, "Warp-PC", rgb(0x4A, 0x55, 0x72), 2);
     cv.text8(TX + 98, TY + 518, "AMD 5x86-133", rgb(0x6A, 0x66, 0x5C));
     for k in 0..11 {
         let y = TY + 540 + k * 9;
@@ -1072,7 +1072,7 @@ impl Ui {
             cv.text(x + w - 8, y + r * 16, "║", grey, 1);
         }
         cv.text(x, y + (rows - 1) * 16, &line('╚', '═', '╝'), grey, 1);
-        let title = " PC-5x86 - Control panel ";
+        let title = " Warp-PC - Control panel ";
         cv.text(x + (w - title.len() * 8) / 2, y, title, yellow, 1);
         for (i, s) in labels.iter().enumerate() {
             let yy = iy + i * rh;
@@ -1157,7 +1157,7 @@ pub fn run(mut m: Machine, cfg: Config, cfg_path: PathBuf, base: PathBuf) {
     ) {
         Ok(w) => w,
         Err(e) => {
-            eprintln!("pc5x86: cannot open window: {e}");
+            eprintln!("warppc: cannot open window: {e}");
             m.power_off();
             return;
         }
@@ -1169,7 +1169,7 @@ pub fn run(mut m: Machine, cfg: Config, cfg_path: PathBuf, base: PathBuf) {
     let audio = crate::audio::Audio::open();
     #[cfg(feature = "audio")]
     if audio.is_none() {
-        eprintln!("pc5x86: no sound device, running without sound");
+        eprintln!("warppc: no sound device, running without sound");
     }
 
     let mut bg = vec![0u32; W * H];
@@ -1521,7 +1521,7 @@ pub fn run(mut m: Machine, cfg: Config, cfg_path: PathBuf, base: PathBuf) {
         win.set_mouse_capture(false);
     }
     if !runner.alive() {
-        eprintln!("pc5x86: the machine stopped because of an internal error");
+        eprintln!("warppc: the machine stopped because of an internal error");
     }
     runner.stop();
     let mut m = runner.machine();

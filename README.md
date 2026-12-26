@@ -1,37 +1,41 @@
-# PC-5x86: a mid-1990s 486 PC as an application
+# Warp-PC: a mid-1990s 486 PC for OS/2 Warp
 
-PC-5x86 recreates a fictional mid-1990s midi-tower PC with an AMD Am5x86-133
-processor, 8 MB of memory (2 to 64 MB in the settings), a 512 MB hard disk, an S3 Trio64 PCI video card,
-a Sound Blaster 16, a 4x CD-ROM drive, a 3½" diskette drive, a mouse and a
-network card. It comes with its own 17" SVGA monitor on the screen, a beige
-tower with a red MHz display, LEDs and buttons, and the sounds of the fans,
-hard disk, diskette and CD-ROM drives. You install your own MS-DOS 6.22 on
-it (and if you like Windows 3.11 or Windows 95) and run real DOS programs
-and games.
+Warp-PC is a fictional mid-1990s midi-tower PC made to run **IBM OS/2 Warp
+4** (tested with the 4.52 client CDs, "Convenience Package 2"). It has an
+AMD Am5x86-133 processor, 64 MB of memory (16 to 256 MB in the settings), a
+2 GB hard disk, an S3 Trio64 PCI video card, a Sound Blaster 16, a 4x CD-ROM
+drive, a 3½" diskette drive, a mouse and a network card. It comes with its
+own 17" SVGA monitor on the screen, a beige tower with a red MHz display,
+LEDs and buttons, and the sounds of the drives. You install your own OS/2
+Warp from CD images. MS-DOS 6.22 and Windows 3.1 or 95 run on it as well.
 
-It is a self-contained program written in Rust with the help of Claude.ai
-(Opus 5.5). There is no DOSBox, 86Box, PCem, QEMU, Bochs or any other
-emulator inside: the processor, BIOS, video card, sound card, disks and the
-network are all written from scratch.
+Warp-PC is based on [PC-5x86](https://github.com/adalmolen/pc5x86), a PC for
+DOS and Windows, but is a separate program: both can be installed next to
+each other, each with its own PCs and settings.
+
+It is a self-contained program written in Rust with the help of Claude.ai.
+There is no DOSBox, 86Box, PCem, QEMU, Bochs or any other emulator inside:
+the processor, BIOS, video card, sound card, disks and the network are all
+written from scratch.
 
 ## Ready to run
 
 There is nothing to install or build.
 
 * **macOS** (Apple Silicon and Intel, macOS 11 or newer): unzip
-  `pc5x86-macos-universal.zip` and drag **PC-5x86** to Applications. The app
+  `warppc-macos-universal.zip` and drag **Warp-PC** to Applications. The app
   is not registered with Apple, so the first time macOS will not simply open
   it. Right-click (or Control-click) the app, choose **Open** and then
   **Open** again. If that does not work, go to System Settings > Privacy &
   Security and click **Open Anyway**. After that it starts with a normal
   double-click.
-* **Windows** (10 and 11, 64-bit): unzip `pc5x86-windows-x64.zip` and
-  double-click `pc5x86.exe`. If Windows SmartScreen shows a warning, click
+* **Windows** (10 and 11, 64-bit): unzip `warppc-windows-x64.zip` and
+  double-click `warppc.exe`. If Windows SmartScreen shows a warning, click
   **More info** and then **Run anyway**. The first time you switch the
-  network on, Windows Firewall may ask whether PC-5x86 may use the network:
+  network on, Windows Firewall may ask whether Warp-PC may use the network:
   allow it.
 * **Linux** (x86_64 or ARM64, any distribution from about 2014 onwards):
-  unpack `pc5x86-linux-x86_64.tar.gz` (or `-arm64`) and run `./pc5x86`. It
+  unpack `warppc-linux-x86_64.tar.gz` (or `-arm64`) and run `./warppc`. It
   works with X11 and Wayland (mouse capture needs X11 or XWayland). Sound
   uses ALSA (present on virtually every desktop, also with PulseAudio or
   PipeWire).
@@ -41,16 +45,16 @@ There is nothing to install or build.
 | Component | Emulation |
 |---|---|
 | Processor | AMD Am5x86-133 (486 class): real, protected and virtual-8086 mode, paging, 16 KB write-back cache, built-in FPU. Turbo off gives roughly a 25 MHz 486 |
-| Memory | 8 MB by default (`memory_mb`, 2 - 64 MB): 640 KB conventional + the rest extended, A20 via the keyboard controller and port 92h |
+| Memory | 64 MB by default (`memory_mb`, 16 - 256 MB): 640 KB conventional + the rest extended, A20 via the keyboard controller and port 92h |
 | Chipset | PCI host bridge, two 8259 interrupt controllers, 8254 timer, two 8237 DMA controllers, CMOS clock with battery-backed settings |
-| Hard disk C: | 512 MB IDE (1040 cylinders, 16 heads, 63 sectors, LBA), file `hdd-c.img` |
+| Hard disk C: | 2 GB IDE (4092 cylinders, 16 heads, 63 sectors, LBA), file `hdd-c.img` |
 | Diskette A: | 3½" 1.44 MB (also 720 KB) |
 | CD-ROM | 4x ATAPI drive on the secondary IDE channel: ISO and CUE/BIN images, CD audio, El Torito boot |
 | Video | S3 Trio64 (PCI, 4 MB): VGA text and graphics, mode X, VESA (VBE 2.0) modes up to 1024x768 in 256, 32,768, 65,536 or 16.7 million colours, linear frame buffer, hardware cursor, 2D engine, DPMS stand-by |
 | Sound | Sound Blaster 16 (DSP 4.05, 8- and 16-bit DMA, CT1745 mixer, OPL3 FM music, MPU-401 port) at A220 I5 D1 H5 P330, plus the PC speaker |
 | Mouse | PS/2 mouse, plus a mouse driver built into the BIOS (INT 33h) |
-| Network | NE2000-compatible card at I/O 300h, IRQ 10, connected to the internet through a built-in NAT router (off by default) |
-| Ports | Two serial ports (COM1, COM2), one parallel port |
+| Network | NE2000-compatible card at I/O 300h, IRQ 3, connected to the internet through a built-in NAT router (off by default) |
+| Ports | One serial port (COM1), one parallel port |
 | Extra disk D: | A folder on your own computer, as a hard disk in DOS |
 
 The processor has been tested with the SingleStepTests suites (80386 real
@@ -61,7 +65,7 @@ Pentium FDIV case (which the Am5x86 gets right).
 ## That 1990s feeling
 
 * An Award-style BIOS start-up screen with a memory count up to the
-  installed memory (8192 KB by default), a
+  installed memory (65536 KB by default), a
   summary table and a list of PCI devices. Press **Del** for BIOS Setup.
 * The monitor: an off-white 17" SVGA monitor with a power LED that turns
   orange in stand-by. 1024x768 is shown pixel for pixel; every other mode
@@ -103,7 +107,7 @@ You can resize the window; the proportions stay correct.
 
 ## The mouse
 
-PC-5x86 has two ways to use your mouse:
+Warp-PC has two ways to use your mouse:
 
 * **Hover mode** (DOS programs that use the built-in mouse driver): as soon
   as your mouse is over the monitor's picture, it is the PC's mouse. You do
@@ -134,27 +138,27 @@ for example:
 * Linux: `/home/<you>/Retro 486`
 
 The name also appears in the window title. When the folder is ready, the
-set-up window asks whether to switch the PC on. From then on PC-5x86 starts
+set-up window asks whether to switch the PC on. From then on Warp-PC starts
 that PC directly. **Set up another PC...** in the F12 menu makes another
 one (each with its own hard disk and settings) and starts it; the last PC
 set up is the one that starts next time.
 
-If you used PC-5x86 before this version, your existing `PC5x86` folder is
+If you used Warp-PC before this version, your existing `WarpPC` folder is
 kept: the set-up window then only asks for a name and renames the folder
 (press Esc to keep it as it is).
 
 The PC's folder contains:
 
-* `pc5x86.toml`: the settings (see below).
-* `hdd-c.img`: hard disk C: (512 MB). Created empty.
+* `warppc.toml`: the settings (see below).
+* `hdd-c.img`: hard disk C: (2 GB). Created empty.
 * `cmos.bin`: the BIOS Setup settings.
 * `HOST`: this folder is hard disk **D:** in DOS.
 * `floppies` and `cdroms`: the default folders for diskette and CD images.
 
 Which PC starts is remembered in `current-pc.txt` in
-`~/Library/Application Support/PC-5x86` (macOS), `%APPDATA%\PC-5x86`
-(Windows) or `~/.config/pc5x86` (Linux). To use a different folder for one
-start, set the environment variable `PC5X86_HOME`.
+`~/Library/Application Support/Warp-PC` (macOS), `%APPDATA%\Warp-PC`
+(Windows) or `~/.config/warppc` (Linux). To use a different folder for one
+start, set the environment variable `WARPPC_HOME`.
 
 ## Step by step
 
@@ -165,10 +169,10 @@ your own installation diskettes as image files (`.img`, `.ima` or `.vfd`,
 three 1.44 MB diskettes).
 
 1. Put the images in the `floppies` folder.
-2. Start PC-5x86, click the diskette drive and choose **Disk 1**.
+2. Start Warp-PC, click the diskette drive and choose **Disk 1**.
 3. Click the RESET button. The PC boots from the diskette and Setup starts.
 4. Choose to configure the unallocated disk space. Setup partitions C:,
-   restarts (press Enter) and formats the full 512 MB.
+   restarts (press Enter) and formats the disk.
 5. When Setup asks for the next diskette, click the diskette drive twice
    (eject, then insert the next one) and press Enter.
 6. When Setup is finished, eject the diskette and press Enter (or click
@@ -261,14 +265,14 @@ sits behind a small router of its own:
 | DNS server | 10.0.2.3 |
 | Netmask | 255.255.255.0 |
 
-* **DOS**: load the Crynwr NE2000 packet driver (`NE2000 0x60 10 0x300`) and
+* **DOS**: load the Crynwr NE2000 packet driver (`NE2000 0x60 3 0x300`) and
   use mTCP: `DHCP`, then `PING`, `HTGET`, `FTP` (passive mode) and so on.
 * **Windows for Workgroups 3.11**: install Microsoft TCP/IP-32 with the
-  NE2000 compatible adapter (I/O 300h, IRQ 10) and DHCP.
-* **Windows 95**: add the "NE2000 Compatible" adapter (I/O 300h, IRQ 10)
+  NE2000 compatible adapter (I/O 300h, IRQ 3) and DHCP.
+* **Windows 95**: add the "NE2000 Compatible" adapter (I/O 300h, IRQ 3)
   with TCP/IP and "Obtain an IP address automatically".
 
-Ping works to every address (the answers are generated by PC-5x86 when the
+Ping works to every address (the answers are generated by Warp-PC when the
 address is reachable). Incoming connections can be forwarded with
 `port_forward` in the settings, for example `port_forward = ["tcp:2121:21"]`
 forwards port 2121 on your computer to the FTP server in the PC.
@@ -309,12 +313,12 @@ land on the desktop; close and reopen the prompt if that happens.
   folder (D:) now") and when quitting.
 * A file on your computer is only deleted if DOS deletes it and it has not
   been changed on your computer since the start.
-* Files you put in `HOST` while PC-5x86 is running show up after a cold
+* Files you put in `HOST` while Warp-PC is running show up after a cold
   boot (reset button, or off and on).
 * D: is as large as its contents plus 64 MB of free space (at most 2 GB).
 * To make D: read-only, set `host_write_back = false`.
 
-## Settings (`pc5x86.toml`)
+## Settings (`warppc.toml`)
 
 | Setting | Meaning | Default |
 |---|---|---|
@@ -328,7 +332,7 @@ land on the desktop; close and reopen the prompt if that happens.
 | `port_forward` | incoming connections, e.g. `["tcp:8080:80"]` | `[]` |
 | `mac_address` | the network card's address | `52:54:00:12:34:56` |
 | `authentic_disk_speed` | disks as fast as in 1995 | `true` |
-| `memory_mb` | installed memory in MB, 2 - 64; takes effect at the next start | `8` |
+| `memory_mb` | installed memory in MB, 16 - 256; takes effect at the next start | `64` |
 | `turbo` | 133 MHz (off: about 25 MHz) | `true` |
 | `unlimited_speed` | run as fast as your computer can | `false` |
 | `drive_sounds` | fan and drive sounds | `true` |
@@ -343,18 +347,18 @@ settings and the chosen images are saved when you quit.
 ## Starting from the command line
 
 ```
-pc5x86                          normal start
-pc5x86 game.img                 with game.img in drive A:
-pc5x86 win95.iso                with a CD in the CD-ROM drive
-pc5x86 --hdd other.img          a different hard disk image for C:
-pc5x86 --host-dir ~/dosgames    a different folder as D:
-pc5x86 --no-host                without D:
-pc5x86 --network                with the network on
-pc5x86 --boot a|c|cd            boot only from this drive
-pc5x86 --config file.toml       a different settings file
-pc5x86 --memory 16              16 MB of memory for this start
-pc5x86 --new-pc                 set up another PC
-pc5x86 --help                   all options
+warppc                          normal start
+warppc game.img                 with game.img in drive A:
+warppc win95.iso                with a CD in the CD-ROM drive
+warppc --hdd other.img          a different hard disk image for C:
+warppc --host-dir ~/dosgames    a different folder as D:
+warppc --no-host                without D:
+warppc --network                with the network on
+warppc --boot a|c|cd            boot only from this drive
+warppc --config file.toml       a different settings file
+warppc --memory 16              16 MB of memory for this start
+warppc --new-pc                 set up another PC
+warppc --help                   all options
 ```
 
 For testing there is a headless mode: `--headless --seconds N` runs without
@@ -363,13 +367,13 @@ a window, `--type "SECONDS:TEXT"` types text (`^` is Enter, `{esc}`,
 "SECONDS:DX,DY,BUTTONS"` moves the mouse, `--screenshot file.ppm`,
 `--dump-text` and `--wav file.wav` save the result, `--fast` skips the
 authentic disk delays and `--trace` prints diagnostics. The environment
-variables `PC5X86_TRACE_INT10`, `_INT13`, `_INT33`, `_ROM`, `_NET`, `_FDC`,
-`_IRQ`, `_FPU`, `_SB` and `_S3CMD` print more; `PC5X86_SHOTS=prefix:from:every`
-saves a screenshot every few seconds of emulated time, `PC5X86_TRACE_IO=SECONDS`
-prints all port I/O from that moment and `PC5X86_CLOCK=UNIX_SECONDS` fixes the
+variables `WARPPC_TRACE_INT10`, `_INT13`, `_INT33`, `_ROM`, `_NET`, `_FDC`,
+`_IRQ`, `_FPU`, `_SB` and `_S3CMD` print more; `WARPPC_SHOTS=prefix:from:every`
+saves a screenshot every few seconds of emulated time, `WARPPC_TRACE_IO=SECONDS`
+prints all port I/O from that moment and `WARPPC_CLOCK=UNIX_SECONDS` fixes the
 real-time clock so that runs repeat exactly. At the end of a headless run
-`PC5X86_DUMP_RAM=file` and `PC5X86_DUMP_VRAM=file` save memory and
-`PC5X86_DUMP_REGS=1` prints the video registers.
+`WARPPC_DUMP_RAM=file` and `WARPPC_DUMP_VRAM=file` save memory and
+`WARPPC_DUMP_REGS=1` prints the video registers.
 
 ## Building it yourself (not needed)
 
@@ -379,8 +383,8 @@ You need Rust (https://rustup.rs). Then:
 cargo build --release
 ```
 
-The program is then in `target/release/pc5x86` (Windows:
-`target\release\pc5x86.exe`).
+The program is then in `target/release/warppc` (Windows:
+`target\release\warppc.exe`).
 
 * **Windows**: installing Rust with rustup is enough (choose the default
   MSVC toolchain with the Visual Studio Build Tools).
@@ -410,20 +414,20 @@ The only external libraries are minifb (window, a patched copy in
 
 ## Contributing
 
-PC-5x86 is open source and contributions are welcome: bug reports, code and
+Warp-PC is open source and contributions are welcome: bug reports, code and
 documentation. Read `CONTRIBUTING.md` first. All changes go through a pull
-request to the `main` branch at https://github.com/adalmolen/pc5x86.
+request to the `main` branch at https://github.com/adalmolen/os2warpemu.
 
 ## Licenses
 
-* This emulator: Copyright (C) 2026 The PC-5x86 authors. Licensed under the
+* This emulator: Copyright (C) 2026 The Warp-PC authors. Licensed under the
   GNU General Public License v3.0 (GPL-3.0), see `LICENSE`. It comes without
-  any warranty. The source code is at https://github.com/adalmolen/pc5x86.
+  any warranty. The source code is at https://github.com/adalmolen/os2warpemu.
 * Video card fonts: from SeaBIOS (vgasrc/vgafonts.c, LGPL), originally based
   on the fntcol16 collection by Joseph Gil.
 * Libraries: see `THIRD_PARTY.md`.
 * All product names mentioned (AMD, Am5x86, S3, Trio64, Sound Blaster,
   Creative, NE2000, Microsoft, MS-DOS, Windows and others) are trademarks of
-  their respective owners. The PC-5x86 is a fictional machine; this is an
+  their respective owners. The Warp-PC is a fictional machine; this is an
   independent, non-commercial hobby project not affiliated with any of
   them.

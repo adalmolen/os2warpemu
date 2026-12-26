@@ -742,10 +742,10 @@ impl Engine {
 
 fn trace_s3() -> bool {
     static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *T.get_or_init(|| std::env::var_os("PC5X86_TRACE_S3").is_some())
+    *T.get_or_init(|| std::env::var_os("WARPPC_TRACE_S3").is_some())
 }
 
 fn trace_cmd() -> bool {
     static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *T.get_or_init(|| std::env::var_os("PC5X86_TRACE_S3CMD").is_some())
+    *T.get_or_init(|| std::env::var_os("WARPPC_TRACE_S3CMD").is_some())
 }

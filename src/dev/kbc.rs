@@ -572,5 +572,5 @@ impl Kbc {
 
 pub(crate) fn trace_kbc() -> bool {
     static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *T.get_or_init(|| std::env::var_os("PC5X86_TRACE_KBC").is_some())
+    *T.get_or_init(|| std::env::var_os("WARPPC_TRACE_KBC").is_some())
 }

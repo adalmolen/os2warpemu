@@ -472,8 +472,8 @@ pub fn install_rom(v: &mut [u8]) {
     put(v, OFF_SAVE_PTR, &sp);
     // functionality table (INT 10h AH=1Bh)
     put(v, OFF_FUNC_TABLE, &[0xFF, 0xE0, 0x0F, 0, 0, 0, 0, 0x07, 0x02, 0x08, 0xE7, 0x0C, 0, 0, 0, 0]);
-    put(v, OFF_OEM, b"PC-5x86 Trio SVGA\0");
-    put(v, OFF_VENDOR, b"PC-5x86 Project\0");
+    put(v, OFF_OEM, b"Warp-PC Trio SVGA\0");
+    put(v, OFF_VENDOR, b"Warp-PC Project\0");
     put(v, OFF_PRODUCT, b"Trio 64 compatible\0");
     put(v, OFF_REV, b"1.07\0");
     let mut o = OFF_MODES;
@@ -1300,10 +1300,10 @@ pub fn hide_cursor(bus: &mut Bus) {
 pub fn int10(b: &mut Bios, c: &mut Cpu, bus: &mut Bus, now: u64) {
     let f = ah(c);
     b.vid.calls += 1;
-    if b.trace10 && (f != 0x0E || std::env::var_os("PC5X86_TRACE_INT10_ALL").is_some()) {
+    if b.trace10 && (f != 0x0E || std::env::var_os("WARPPC_TRACE_INT10_ALL").is_some()) {
         eprintln!("int10: AX={:04X} BX={:04X} CX={:04X} DX={:04X} ES={:04X} BP={:04X}", ax(c), bx(c), cx(c), dx(c), c.seg[ES].sel, c.r[EBP] as u16);
-        // debugging aid: PC5X86_TRACE_AFTER=AX:BX:steps traces the CPU after that call
-        if let Ok(spec) = std::env::var("PC5X86_TRACE_AFTER") {
+        // debugging aid: WARPPC_TRACE_AFTER=AX:BX:steps traces the CPU after that call
+        if let Ok(spec) = std::env::var("WARPPC_TRACE_AFTER") {
             let p: Vec<&str> = spec.split(':').collect();
             if p.len() == 3
                 && u16::from_str_radix(p[0], 16).ok() == Some(ax(c))

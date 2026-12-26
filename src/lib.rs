@@ -1,4 +1,4 @@
-//! PC-5x86 emulator library.
+//! Warp-PC emulator library.
 pub mod bios;
 pub mod config;
 pub mod keymap;
@@ -8,6 +8,7 @@ pub mod dev;
 pub mod disk;
 pub mod hostfs;
 pub mod hosttime;
+pub mod lvm;
 pub mod machine;
 pub mod net;
 pub mod profile;

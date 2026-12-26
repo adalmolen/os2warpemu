@@ -114,9 +114,7 @@ fn init_hardware(m: &mut Machine) {
     for ch in d.ide.iter_mut() {
         ch.reset();
     }
-    for u in d.uart.iter_mut() {
-        u.reset();
-    }
+    d.uart.reset();
     d.sb.reset();
     d.ne.reset();
     d.vga.reset();
@@ -153,9 +151,10 @@ fn init_hardware(m: &mut Machine) {
     if !ok {
         b.messages.push("CMOS checksum error - Defaults loaded".into());
     }
-    // host folder drive: visible once C: is partitioned (cold boot)
+    // host folder drive: visible once C: is formatted (cold boot)
     if b.post.cold {
-        let visible = d.hostfs.is_some() && c_partitioned(bus);
+        let visible = d.hostfs.is_some() && c_formatted(bus);
+        host_lvm_table(bus);
         bus.dev.host_visible = visible;
         bus.dev.cmos.second_disk = visible;
         bus.dev.cmos.config_bytes();
@@ -163,13 +162,27 @@ fn init_hardware(m: &mut Machine) {
     let _ = c;
 }
 
-fn c_partitioned(bus: &mut Bus) -> bool {
+fn host_lvm_table(bus: &mut Bus) {
+    let [c, host] = &mut bus.dev.ide[0].drives;
+    if let (Some(c), Some(host)) = (c.as_mut().and_then(|d| d.ata()), host.as_mut().and_then(|d| d.ata())) {
+        let (cyls, heads, _) = disk::bios_geometry(host);
+        crate::lvm::write_host_table(&mut c.disk, &mut host.disk, cyls, heads);
+    }
+}
+
+/// Whether C: is in use: some partition of it has a boot sector.
+fn c_formatted(bus: &mut Bus) -> bool {
     let Some(a) = bus.dev.ide[0].drives[0].as_mut().and_then(|d| d.ata()) else { return false };
     let mut s = [0u8; 512];
     if !a.disk.read(0, &mut s) || s[510] != 0x55 || s[511] != 0xAA {
         return false;
     }
-    (0..4).any(|i| s[0x1BE + i * 16 + 4] != 0)
+    (0..4).any(|i| {
+        let p = &s[0x1BE + i * 16..];
+        let start = u32::from_le_bytes([p[8], p[9], p[10], p[11]]);
+        let mut b = [0u8; 512];
+        p[4] != 0 && a.disk.read(start, &mut b) && b[510] == 0x55 && b[511] == 0xAA
+    })
 }
 
 // ------------------------------------------------------------ screens
@@ -189,12 +202,12 @@ fn header(b: &mut Bios, c: &Cpu, bus: &mut Bus) {
     for (i, l) in logo.iter().enumerate() {
         text(b, c, bus, i as u32, 60, l, 0x0B);
     }
-    text(b, c, bus, 0, 1, "PC-5x86 BIOS v1.07 (C) 1995", HI);
-    text(b, c, bus, 1, 1, "PC-5x86 Project. All rights reserved.", ATTR);
-    text(b, c, bus, 3, 1, "PC-5x86 486 PCI/ISA System BIOS", ATTR);
+    text(b, c, bus, 0, 1, "Warp-PC BIOS v1.07 (C) 1995", HI);
+    text(b, c, bus, 1, 1, "Warp-PC Project. All rights reserved.", ATTR);
+    text(b, c, bus, 3, 1, "Warp-PC 486 PCI/ISA System BIOS", ATTR);
     text(b, c, bus, 5, 1, "AMD-X5-133 CPU at 133 MHz", ATTR);
     text(b, c, bus, 24, 0, "Press DEL to enter SETUP", ATTR);
-    text(b, c, bus, 24, 52, "12/15/95-486PCI-PC5x86-107", ATTR);
+    text(b, c, bus, 24, 52, "12/15/95-486PCI-WarpPC-107", ATTR);
 }
 
 fn mem_line(b: &mut Bios, c: &Cpu, bus: &mut Bus, kb: u32, ok: bool) {
@@ -235,17 +248,17 @@ fn summary(b: &mut Bios, c: &Cpu, bus: &mut Bus) {
     let ss = drive_desc(bus, 1, 1);
     let lines = [
         "╔═════════════════════════════════════════════════════════════════════════════╗".to_string(),
-        "║                   PC-5x86 System Configuration  (C) 1995                    ║".to_string(),
+        "║                   Warp-PC System Configuration  (C) 1995                    ║".to_string(),
         "╠══════════════════════════════════════╤══════════════════════════════════════╣".to_string(),
         format!("║ CPU Type        : {:<19}│ Base Memory      : {:<18}║", "AMD-X5-133", "640K"),
         format!("║ Co-Processor    : {:<19}│ Extended Memory  : {:<18}║", "Installed", format!("{}K", bus.ext_kb())),
         format!("║ CPU Clock       : {:<19}│ Cache Memory     : {:<18}║", "133MHz", "16K WB internal"),
         "╟──────────────────────────────────────┼──────────────────────────────────────╢".to_string(),
         format!("║ Diskette A:     : {:<19}│ Display Type     : {:<18}║", fl, "PCI SVGA, 4MB"),
-        format!("║ Pri. Master Disk: {:<19}│ Serial Port(s)   : {:<18}║", pm, "3F8 2F8"),
+        format!("║ Pri. Master Disk: {:<19}│ Serial Port(s)   : {:<18}║", pm, "3F8"),
         format!("║ Pri. Slave  Disk: {:<19}│ Parallel Port(s) : {:<18}║", ps, "378"),
         format!("║ Sec. Master Disk: {:<19}│ Sound            : {:<18}║", sm, "SB16 A220 I5 D1"),
-        format!("║ Sec. Slave  Disk: {:<19}│ Network          : {:<18}║", ss, "NE2000 300 I10"),
+        format!("║ Sec. Slave  Disk: {:<19}│ Network          : {:<18}║", ss, "NE2000 300 I3"),
         "╚══════════════════════════════════════╧══════════════════════════════════════╝".to_string(),
     ];
     for (i, l) in lines.iter().enumerate() {
@@ -337,8 +350,8 @@ fn setup_value(bus: &mut Bus, i: usize) -> String {
 fn draw_setup(b: &mut Bios, c: &Cpu, bus: &mut Bus) {
     let bg = 0x17;
     video::fill_rect(b, c, bus, 0, 0, 24, 79, bg);
-    text(b, c, bus, 0, 0, &format!("{:^80}", "PC-5x86 BIOS SETUP UTILITY"), 0x1F);
-    text(b, c, bus, 1, 0, &format!("{:^80}", "(C) 1995 PC-5x86 Project"), bg);
+    text(b, c, bus, 0, 0, &format!("{:^80}", "Warp-PC BIOS SETUP UTILITY"), 0x1F);
+    text(b, c, bus, 1, 0, &format!("{:^80}", "(C) 1995 Warp-PC Project"), bg);
     text(b, c, bus, 2, 0, &"═".repeat(80), bg);
     for i in 0..ITEMS.len() {
         let row = 4 + i as u32 + if i >= 8 { 1 } else { 0 };

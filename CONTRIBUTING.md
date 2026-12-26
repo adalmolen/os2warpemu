@@ -1,15 +1,15 @@
-# Contributing to PC-5x86
+# Contributing to Warp-PC
 
 Thank you for considering a contribution. All help is welcome: reporting
 bugs, suggesting features, and improving the code or the documentation.
 
 ## Reporting bugs and suggesting features
 
-* Look in the [Issues](https://github.com/adalmolen/pc5x86/issues) tab first
+* Look in the [Issues](https://github.com/adalmolen/os2warpemu/issues) tab first
   to see whether your bug or idea is already there. If not, open a new issue.
-* Say which computer and operating system you use, which DOS or Windows
+* Say which computer and operating system you use, which OS/2, DOS or Windows
   version and program runs in the emulator, and what you did, expected and
-  saw. A screenshot and your `pc5x86.toml` help.
+  saw. A screenshot and your `warppc.toml` help.
 * Do not attach disk images, CD images or other copyrighted software.
 
 ## Submitting changes (pull requests)
@@ -20,7 +20,7 @@ The `main` branch is protected: every change goes through a pull request.
 2. Clone your fork:
 
    ```bash
-   git clone https://github.com/<your-name>/pc5x86.git
+   git clone https://github.com/<your-name>/os2warpemu.git
    ```
 
 3. Create a branch from `main` with a descriptive name:
@@ -76,14 +76,14 @@ cargo test --release --no-default-features   # processor, FPU, sound, network
 cargo build --release                        # with window and sound
 ```
 
-The first command replaces `target/release/pc5x86` by the version without a
+The first command replaces `target/release/warppc` by the version without a
 window, so build last. The chapter "Starting from the command line" in
 `README.md` explains how to run the emulator without a window and take
 screenshots.
 
 ## Licence of your contribution
 
-PC-5x86 is licensed under the GNU General Public License v3.0 (see
+Warp-PC is licensed under the GNU General Public License v3.0 (see
 `LICENSE`). By submitting a contribution you agree that it is distributed
 under that licence, and you confirm that you have the right to submit it.
 

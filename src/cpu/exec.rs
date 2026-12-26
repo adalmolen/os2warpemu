@@ -1428,7 +1428,9 @@ impl Cpu {
                         } else {
                             (self.idtr_base, self.idtr_limit)
                         };
-                        let base = if self.o32 { base } else { base & 0x00FF_FFFF };
+                        // Real processors store all 32 bits of the base, also with a
+                        // 16-bit operand size (the manuals say 24). OS/2's LVM driver
+                        // reads its GDT address this way.
                         self.seg_check(ea.seg, ea.off, 6, true)?;
                         self.wr16(bus, ea.seg, ea.off, limit as u16)?;
                         self.wr32(bus, ea.seg, ea.off.wrapping_add(2), base)?;

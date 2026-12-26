@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 
 const W: usize = 960;
 const H: usize = 600;
-const MEMORY: [u32; 6] = [2, 4, 8, 16, 32, 64];
+const MEMORY: [u32; 5] = [16, 32, 64, 128, 256];
 
 const BG: u32 = 0x00_1C_2A_5C;
 const FG: u32 = 0x00_E8_E8_E8;
@@ -115,10 +115,10 @@ enum Focus {
 /// names: then the dialog names that PC (renaming its folder) instead of
 /// creating a new one. Returns None when the user closes the window.
 pub fn run(existing: Option<PathBuf>) -> Option<Outcome> {
-    let mut win = match Window::new("PC-5x86 · Set up your PC", W, H, WindowOptions::default()) {
+    let mut win = match Window::new("Warp-PC · Set up your PC", W, H, WindowOptions::default()) {
         Ok(w) => w,
         Err(e) => {
-            eprintln!("pc5x86: cannot open window: {e}");
+            eprintln!("warppc: cannot open window: {e}");
             return None;
         }
     };
@@ -131,8 +131,8 @@ pub fn run(existing: Option<PathBuf>) -> Option<Outcome> {
         None => Config::default(),
     };
     let mut name = match &existing {
-        Some(d) => d.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "PC-5x86".into()),
-        None => "PC-5x86".to_string(),
+        Some(d) => d.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "Warp-PC".into()),
+        None => "Warp-PC".to_string(),
     };
     let mut mem = MEMORY.iter().position(|&m| m == cfg.memory_mb).unwrap_or(2);
     let mut focus = Focus::Name;
@@ -216,7 +216,7 @@ pub fn run(existing: Option<PathBuf>) -> Option<Outcome> {
                         focus = Focus::Memory;
                         if (20..22).contains(&c) {
                             mem = mem.saturating_sub(1);
-                        } else if (28..31).contains(&c) {
+                        } else if (29..32).contains(&c) {
                             mem = (mem + 1).min(MEMORY.len() - 1);
                         }
                     }
@@ -248,7 +248,7 @@ pub fn run(existing: Option<PathBuf>) -> Option<Outcome> {
         // draw
         sc.px.fill(BG);
         sc.fill(0, 0, W, 64, 0x00_10_18_40);
-        sc.text(2, 0, if existing.is_some() { "PC-5x86 · Name your PC" } else { "PC-5x86 · Set up your PC" }, HI);
+        sc.text(2, 0, if existing.is_some() { "Warp-PC · Name your PC" } else { "Warp-PC · Set up your PC" }, HI);
         if let Some(dir) = &done {
             let n = cfg.name.clone();
             sc.text(2, 3, &format!("\"{n}\" is ready."), FG);
@@ -271,7 +271,7 @@ pub fn run(existing: Option<PathBuf>) -> Option<Outcome> {
             sc.text(11, 4, &format!("{name}{cursor}"), FG);
             sc.text(2, 6, "Memory", if focus == Focus::Memory { HI } else { DIM });
             sc.text(10, 6, "640 KB +", DIM);
-            sc.text(20, 6, &format!("◄ {:>2} MB ►", MEMORY[mem]), if focus == Focus::Memory { HI } else { FG });
+            sc.text(20, 6, &format!("◄ {:>3} MB ►", MEMORY[mem]), if focus == Focus::Memory { HI } else { FG });
             let dir = profile::folder_for(&name);
             sc.text(2, 8, "Folder", DIM);
             sc.text(10, 8, &short_path(&dir, 48), FG);

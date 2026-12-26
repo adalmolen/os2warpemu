@@ -304,7 +304,7 @@ impl HostFs {
         b[0] = 0xEB;
         b[1] = 0x3C;
         b[2] = 0x90;
-        b[3..11].copy_from_slice(b"PC5X86HD");
+        b[3..11].copy_from_slice(b"WARPPCHD");
         b[11..13].copy_from_slice(&512u16.to_le_bytes());
         b[13] = self.spc as u8;
         b[14..16].copy_from_slice(&(self.reserved as u16).to_le_bytes());

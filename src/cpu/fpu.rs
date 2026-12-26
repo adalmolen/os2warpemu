@@ -128,7 +128,7 @@ impl Fpu {
         if unmasked != 0 {
             self.sw |= ES_ | B_;
             self.ferr = true;
-            if std::env::var_os("PC5X86_TRACE_FPU").is_some() {
+            if std::env::var_os("WARPPC_TRACE_FPU").is_some() {
                 eprintln!(
                     "fpu: unmasked {ex:02X} at {:04X}:{:08X} op {:03X} cw {:04X} sw {:04X} top {} tag {:04X} regs {:?}",
                     self.fcs, self.fip, self.fop, self.cw, self.sw, self.top, self.tag, self.regs

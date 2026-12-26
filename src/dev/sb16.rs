@@ -656,10 +656,10 @@ impl Sb16 {
 
 fn trace_opl() -> bool {
     static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *T.get_or_init(|| std::env::var_os("PC5X86_TRACE_OPL").is_some())
+    *T.get_or_init(|| std::env::var_os("WARPPC_TRACE_OPL").is_some())
 }
 
 fn trace_sb() -> bool {
     static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *T.get_or_init(|| std::env::var_os("PC5X86_TRACE_SB").is_some())
+    *T.get_or_init(|| std::env::var_os("WARPPC_TRACE_SB").is_some())
 }

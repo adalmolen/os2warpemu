@@ -673,15 +673,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "pc5x86"
-version = "0.1.0"
-dependencies = [
- "cpal",
- "minifb",
- "rfd",
-]
-
-[[package]]
 name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1060,6 +1051,15 @@ name = "version-compare"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "579a42fc0b8e0c63b76519a339be31bed574929511fa53c1a3acae26eb258f29"
+
+[[package]]
+name = "warppc"
+version = "0.1.0"
+dependencies = [
+ "cpal",
+ "minifb",
+ "rfd",
+]
 
 [[package]]
 name = "wasm-bindgen"

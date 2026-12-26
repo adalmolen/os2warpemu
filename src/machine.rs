@@ -1,4 +1,4 @@
-//! The PC-5x86 machine: device set, I/O port decoding, emulated time and the
+//! The Warp-PC machine: device set, I/O port decoding, emulated time and the
 //! main execution loop.
 //!
 //! Emulated time is derived from the CPU cycle counter: one cycle of the
@@ -62,7 +62,7 @@ pub struct Devices {
     pub fdc: Fdc,
     pub floppy: [Option<Disk>; 2],
     pub sb: Sb16,
-    pub uart: [Uart; 2],
+    pub uart: Uart,
     pub port61: u8,
     pub port92: u8,
     pub post_code: u8,
@@ -91,7 +91,7 @@ pub struct Devices {
     dc_prev: f32,
     dc_l: f32,
     kbc_stuck: [u64; 2],
-    uart_irq: [bool; 2],
+    uart_irq: bool,
     pub int_dirty: bool,
     pub fpu_busy: bool,
     /// extra sample sources mixed into the output (drive sounds)
@@ -119,13 +119,13 @@ impl Devices {
             fdc: Fdc::new(),
             floppy: [None, None],
             sb: Sb16::new(),
-            uart: [Uart::new(0x3F8, 4), Uart::new(0x2F8, 3)],
+            uart: Uart::new(0x3F8, 4),
             port61: 0,
             port92: 0,
             post_code: 0,
             vga_replay: std::collections::VecDeque::new(),
             fx: Fx::default(),
-            trace_fdc: std::env::var_os("PC5X86_TRACE_FDC").is_some(),
+            trace_fdc: std::env::var_os("WARPPC_TRACE_FDC").is_some(),
             reset_request: false,
             trace_req: 0,
             hostfs: None,
@@ -142,7 +142,7 @@ impl Devices {
             dc_prev: 0.0,
             dc_l: 0.0,
             kbc_stuck: [0; 2],
-            uart_irq: [false; 2],
+            uart_irq: false,
             int_dirty: true,
             fpu_busy: false,
             sfx: None,
@@ -151,7 +151,7 @@ impl Devices {
             nat: None,
             port_forward: Vec::new(),
             net_poll_at: 0,
-            trace_net: std::env::var_os("PC5X86_TRACE_NET").is_some(),
+            trace_net: std::env::var_os("WARPPC_TRACE_NET").is_some(),
         }
     }
 
@@ -167,9 +167,7 @@ impl Devices {
         }
         self.fdc.reset();
         self.sb.reset();
-        for u in self.uart.iter_mut() {
-            u.reset();
-        }
+        self.uart.reset();
         self.pci.reset();
         self.ne.reset();
         self.port61 = 0;
@@ -271,15 +269,13 @@ impl Devices {
                 self.host_dirty_at = now;
             }
         }
-        // serial ports
-        for i in 0..2 {
-            let l = self.uart[i].irq_line;
-            if l && !self.uart_irq[i] {
-                self.pic.raise(self.uart[i].irq);
-                self.int_dirty = true;
-            }
-            self.uart_irq[i] = l;
+        // serial port
+        let l = self.uart.irq_line;
+        if l && !self.uart_irq {
+            self.pic.raise(self.uart.irq);
+            self.int_dirty = true;
         }
+        self.uart_irq = l;
         // Sound Blaster DMA
         let (n, ch) = self.sb.units_due(dt);
         for _ in 0..n {
@@ -438,10 +434,10 @@ fn is_s3_engine(p: u16) -> bool {
     p >= 0x4000 && (p & 0x03FE == 0x02E8 || p & 0x03FE == 0x02EA) && p & !1 != 0x42EA
 }
 
-/// PC5X86_TRACE_IO=seconds: print port I/O from that emulated time on.
+/// WARPPC_TRACE_IO=seconds: print port I/O from that emulated time on.
 fn trace_io_from() -> Option<u64> {
     static T: std::sync::OnceLock<Option<u64>> = std::sync::OnceLock::new();
-    *T.get_or_init(|| std::env::var("PC5X86_TRACE_IO").ok().and_then(|s| s.parse::<f64>().ok()).map(|s| (s * 1e9) as u64))
+    *T.get_or_init(|| std::env::var("WARPPC_TRACE_IO").ok().and_then(|s| s.parse::<f64>().ok()).map(|s| (s * 1e9) as u64))
 }
 
 fn trace_io_port(port: u16) -> bool {
@@ -593,13 +589,12 @@ pub fn io_read8(b: &mut Bus, port: u16) -> u8 {
         0x201 => 0xFF,
         0x220..=0x22F | 0x388..=0x38B | 0x330 | 0x331 => {
             sync(b);
-            if std::env::var_os("PC5X86_TRACE_OPL").is_some() {
+            if std::env::var_os("WARPPC_TRACE_OPL").is_some() {
                 eprintln!("opl: t={}", b.dev.now);
             }
             b.dev.sb.io_read(port).unwrap_or(0xFF)
         }
-        0x3F8..=0x3FF => b.dev.uart[0].read(port),
-        0x2F8..=0x2FF => b.dev.uart[1].read(port),
+        0x3F8..=0x3FF => b.dev.uart.read(port),
         0x378 => 0xFF,
         0x379 => 0xDF, // busy=0 (inverted: not busy)... selected, no paper error: printer offline
         0x37A => 0xE0,
@@ -693,16 +688,15 @@ pub fn io_write8(b: &mut Bus, port: u16, v: u8) {
         }
         0x220..=0x22F | 0x388..=0x38B | 0x330 | 0x331 => {
             sync(b);
-            if let Some(n) = std::env::var_os("PC5X86_TRACE_OPL") {
+            if let Some(n) = std::env::var_os("WARPPC_TRACE_OPL") {
                 eprintln!("opl: t={}", b.dev.now);
-                if port == 0x389 && (v == 0x21 || std::env::var_os("PC5X86_TRACE_OPL_EARLY").is_some() && v == 0xFF) {
+                if port == 0x389 && (v == 0x21 || std::env::var_os("WARPPC_TRACE_OPL_EARLY").is_some() && v == 0xFF) {
                     b.dev.trace_req = n.to_str().and_then(|s| s.parse().ok()).unwrap_or(0);
                 }
             }
             b.dev.sb.io_write(port, v);
         }
-        0x3F8..=0x3FF => b.dev.uart[0].write(port, v),
-        0x2F8..=0x2FF => b.dev.uart[1].write(port, v),
+        0x3F8..=0x3FF => b.dev.uart.write(port, v),
         0x3B0..=0x3DF => b.dev.vga.io_write(port, v),
         0x300..=0x31F => {
             b.dev.ne.write(port, v);
@@ -741,7 +735,7 @@ pub struct Machine {
     trace_irq: u32,
     trace_steps: u32,
     watch_last: u32,
-    /// debug: PC5X86_WATCH_LIN=hex logs PTE changes for that page while tracing
+    /// debug: WARPPC_WATCH_LIN=hex logs PTE changes for that page while tracing
     watch_lin: Option<u32>,
 }
 
@@ -750,7 +744,7 @@ impl Machine {
         let mut bus = Bus::new(crate::bus::RAM_SIZE);
         let bios = Bios::new();
         bios.install_roms(&mut bus);
-        Machine { cpu: Cpu::new(), bus, bios, turbo: true, stretch: 0.0, stretch_acc: 0.0, powered: false, trace: false, next_tick: 0, trace_irq: std::env::var("PC5X86_TRACE_IRQ").ok().and_then(|v| v.parse().ok()).unwrap_or(0), trace_steps: 0, watch_last: 0, watch_lin: std::env::var("PC5X86_WATCH_LIN").ok().and_then(|v| u32::from_str_radix(&v, 16).ok()) }
+        Machine { cpu: Cpu::new(), bus, bios, turbo: true, stretch: 0.0, stretch_acc: 0.0, powered: false, trace: false, next_tick: 0, trace_irq: std::env::var("WARPPC_TRACE_IRQ").ok().and_then(|v| v.parse().ok()).unwrap_or(0), trace_steps: 0, watch_last: 0, watch_lin: std::env::var("WARPPC_WATCH_LIN").ok().and_then(|v| u32::from_str_radix(&v, 16).ok()) }
     }
 
     /// Change the installed memory (MB, clamped to the supported range).
@@ -758,7 +752,7 @@ impl Machine {
     pub fn set_memory_mb(&mut self, mb: u32) {
         let mb = mb.clamp(crate::bus::RAM_MB_MIN, crate::bus::RAM_MB_MAX);
         self.bus.ram = vec![0; mb as usize * 1024 * 1024];
-        self.bus.dev.cmos.ext_kb = self.bus.ext_kb() as u16;
+        self.bus.dev.cmos.ext_kb = self.bus.ext_kb().min(0xFFFF) as u16;
         self.bus.dev.cmos.config_bytes();
     }
 
@@ -767,11 +761,11 @@ impl Machine {
     }
 
     pub fn attach_hdd(&mut self, disk: Disk) {
-        self.bus.dev.ide[0].drives[0] = Some(Drive::new_ata(disk, "PC-5x86 HARD DISK 512MB"));
+        self.bus.dev.ide[0].drives[0] = Some(Drive::new_ata(disk, "Warp-PC HARD DISK 512MB"));
     }
 
     pub fn attach_host(&mut self, disk: Disk, fs: HostFs) {
-        self.bus.dev.ide[0].drives[1] = Some(Drive::new_ata(disk, "PC-5x86 HOST FOLDER DRIVE"));
+        self.bus.dev.ide[0].drives[1] = Some(Drive::new_ata(disk, "Warp-PC HOST FOLDER DRIVE"));
         self.bus.dev.hostfs = Some(fs);
     }
 
@@ -1001,18 +995,27 @@ impl Default for Machine {
 
 // ------------------------------------------------------------ media and input
 
-/// Geometry of the 512 MB hard disk.
-pub const HDD_GEOMETRY: (u32, u32, u32) = (1040, 16, 63);
+/// Geometry of the 2 GB hard disk: 1023 cylinders with 64 heads for the
+/// BIOS, so that every partition is within reach of the OS/2 boot loader.
+pub const HDD_GEOMETRY: (u32, u32, u32) = (4092, 16, 63);
 
 impl Machine {
-    /// Open (or create empty) the hard disk image for C:.
+    /// Open the hard disk image for C:, or create it with one unformatted
+    /// partition.
     pub fn open_hdd(&mut self, path: &std::path::Path) -> std::io::Result<()> {
         let (c, h, s) = HDD_GEOMETRY;
         let size = c as u64 * h as u64 * s as u64 * 512;
-        if !path.exists() {
+        let new = !path.exists();
+        if new {
             Disk::create_blank(path, size)?;
         }
-        let disk = Disk::open(path, crate::disk::DiskKind::Hard, Some(HDD_GEOMETRY))?;
+        let mut disk = Disk::open(path, crate::disk::DiskKind::Hard, None)?;
+        if new {
+            // a different serial number for every disk
+            let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
+            let heads = crate::hostfs::bios_heads(c * h * s);
+            crate::lvm::prepare(&mut disk, c * h / heads, heads, (t >> 8) as u32 & 0x7FFF_FFF0 | 0x100);
+        }
         self.attach_hdd(disk);
         Ok(())
     }

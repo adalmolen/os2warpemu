@@ -1,15 +1,17 @@
 [package]
-name = "pc5x86"
+name = "warppc"
 version = "0.1.0"
 edition = "2024"
-description = "PC-5x86: a mid-1990s AMD Am5x86-133 PC emulator"
+description = "Warp-PC: a mid-1990s 486 PC emulator for OS/2 Warp"
 license = "GPL-3.0-only"
-repository = "https://github.com/adalmolen/pc5x86"
+repository = "https://github.com/adalmolen/os2warpemu"
 
 [features]
 default = ["gui", "audio"]
 gui = ["dep:minifb", "dep:rfd"]
 audio = ["dep:cpal"]
+# debugging: instruction history before a chosen exception (tools/history.py)
+history = []
 
 [dependencies]
 cpal = { version = "0.18.2", optional = true }

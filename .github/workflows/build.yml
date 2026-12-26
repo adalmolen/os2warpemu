@@ -21,56 +21,56 @@ jobs:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
       - name: Build (Apple Silicon and Intel)
         run: |
-          cargo build --release --bin pc5x86 --target aarch64-apple-darwin
-          cargo build --release --bin pc5x86 --target x86_64-apple-darwin
+          cargo build --release --bin warppc --target aarch64-apple-darwin
+          cargo build --release --bin warppc --target x86_64-apple-darwin
       - name: Make universal app
         run: |
-          APP="dist/PC-5x86.app"
+          APP="dist/Warp-PC.app"
           mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-          lipo -create -output "$APP/Contents/MacOS/pc5x86" \
-            target/aarch64-apple-darwin/release/pc5x86 target/x86_64-apple-darwin/release/pc5x86
+          lipo -create -output "$APP/Contents/MacOS/warppc" \
+            target/aarch64-apple-darwin/release/warppc target/x86_64-apple-darwin/release/warppc
           cp packaging/macos/Info.plist "$APP/Contents/Info.plist"
-          mkdir PC5x86.iconset
+          mkdir WarpPC.iconset
           for s in 16 32 128 256 512; do
-            sips -z $s $s assets/icon.png --out PC5x86.iconset/icon_${s}x${s}.png >/dev/null
-            d=$((s*2)); sips -z $d $d assets/icon.png --out PC5x86.iconset/icon_${s}x${s}@2x.png >/dev/null
+            sips -z $s $s assets/icon.png --out WarpPC.iconset/icon_${s}x${s}.png >/dev/null
+            d=$((s*2)); sips -z $d $d assets/icon.png --out WarpPC.iconset/icon_${s}x${s}@2x.png >/dev/null
           done
-          iconutil -c icns PC5x86.iconset -o "$APP/Contents/Resources/PC5x86.icns"
+          iconutil -c icns WarpPC.iconset -o "$APP/Contents/Resources/WarpPC.icns"
           codesign --force --deep --sign - "$APP"
-          lipo -info "$APP/Contents/MacOS/pc5x86"
+          lipo -info "$APP/Contents/MacOS/warppc"
           cp README.md dist/MANUAL.md
           cp LICENSE THIRD_PARTY.md dist/
-          cd dist && ditto -c -k --keepParent "PC-5x86.app" ../pc5x86-macos-universal.zip
-          cd .. && zip -j pc5x86-macos-universal.zip dist/MANUAL.md dist/LICENSE dist/THIRD_PARTY.md
+          cd dist && ditto -c -k --keepParent "Warp-PC.app" ../warppc-macos-universal.zip
+          cd .. && zip -j warppc-macos-universal.zip dist/MANUAL.md dist/LICENSE dist/THIRD_PARTY.md
       - name: Smoke test (headless boot without disks)
         run: |
-          PC5X86_HOME=$RUNNER_TEMP/pc5x86 "dist/PC-5x86.app/Contents/MacOS/pc5x86" --headless --fast --seconds 4 --dump-text
+          WARPPC_HOME=$RUNNER_TEMP/warppc "dist/Warp-PC.app/Contents/MacOS/warppc" --headless --fast --seconds 4 --dump-text
       - uses: actions/upload-artifact@v4
         with:
-          name: pc5x86-macos-universal
-          path: pc5x86-macos-universal.zip
+          name: warppc-macos-universal
+          path: warppc-macos-universal.zip
 
   windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo build --release --bin pc5x86
+      - run: cargo build --release --bin warppc
         env:
           RUSTFLAGS: -C target-feature=+crt-static
       - name: Zip
         shell: pwsh
         run: |
           New-Item -ItemType Directory dist | Out-Null
-          Copy-Item target/release/pc5x86.exe dist/
+          Copy-Item target/release/warppc.exe dist/
           Copy-Item README.md dist/MANUAL.md
           Copy-Item LICENSE dist/LICENSE.txt
           Copy-Item THIRD_PARTY.md dist/
-          Compress-Archive -Path dist/* -DestinationPath pc5x86-windows-x64.zip
+          Compress-Archive -Path dist/* -DestinationPath warppc-windows-x64.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: pc5x86-windows-x64
-          path: pc5x86-windows-x64.zip
+          name: warppc-windows-x64
+          path: warppc-windows-x64.zip
 
   linux:
     runs-on: ubuntu-latest
@@ -86,10 +86,10 @@ jobs:
           chmod +x "$HOME/bin/zig"
           echo "$HOME/bin" >> "$GITHUB_PATH"
       - run: packaging/linux/build-portable.sh
-      - run: PC5X86_HOME=$RUNNER_TEMP/pc5x86 dist/pc5x86-linux-x86_64/pc5x86 --headless --fast --seconds 4 --dump-text
+      - run: WARPPC_HOME=$RUNNER_TEMP/warppc dist/warppc-linux-x86_64/warppc --headless --fast --seconds 4 --dump-text
       - uses: actions/upload-artifact@v4
         with:
-          name: pc5x86-linux
+          name: warppc-linux
           path: dist/*.tar.gz
 
   release:
@@ -110,18 +110,18 @@ jobs:
         run: |
           gh release delete latest --yes --cleanup-tag || true
           cat > notes.md <<'NOTES'
-          PC-5x86 emulator (AMD Am5x86-133 mid-90s PC), ready to run:
+          Warp-PC emulator (AMD Am5x86-133 mid-90s PC for OS/2 Warp), ready to run:
 
-          - **macOS** (Apple Silicon and Intel, macOS 11+): `pc5x86-macos-universal.zip`
-          - **Windows** (10/11, 64-bit): `pc5x86-windows-x64.zip`
-          - **Linux** (glibc 2.17+): `pc5x86-linux-x86_64.tar.gz` or `pc5x86-linux-arm64.tar.gz`
+          - **macOS** (Apple Silicon and Intel, macOS 11+): `warppc-macos-universal.zip`
+          - **Windows** (10/11, 64-bit): `warppc-windows-x64.zip`
+          - **Linux** (glibc 2.17+): `warppc-linux-x86_64.tar.gz` or `warppc-linux-arm64.tar.gz`
 
           Unpack and start. The manual (MANUAL.md) is included in every package.
           Free software under the GNU General Public License v3.0.
           NOTES
-          gh release create latest --target "${{ github.sha }}" --title "PC-5x86 (latest version)" \
+          gh release create latest --target "${{ github.sha }}" --title "Warp-PC (latest version)" \
             --notes-file notes.md --latest \
-            art/pc5x86-macos-universal/pc5x86-macos-universal.zip \
-            art/pc5x86-windows-x64/pc5x86-windows-x64.zip \
-            art/pc5x86-linux/pc5x86-linux-x86_64.tar.gz \
-            art/pc5x86-linux/pc5x86-linux-arm64.tar.gz
+            art/warppc-macos-universal/warppc-macos-universal.zip \
+            art/warppc-windows-x64/warppc-windows-x64.zip \
+            art/warppc-linux/warppc-linux-x86_64.tar.gz \
+            art/warppc-linux/warppc-linux-arm64.tar.gz

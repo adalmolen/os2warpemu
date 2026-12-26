@@ -132,8 +132,8 @@ impl Vga {
             hw_cursor_bg: [0; 4],
             cursor_fg_idx: 0,
             cursor_bg_idx: 0,
-            trace: std::env::var_os("PC5X86_TRACE_VGA").is_some(),
-            trace_s3: std::env::var_os("PC5X86_TRACE_S3").is_some(),
+            trace: std::env::var_os("WARPPC_TRACE_VGA").is_some(),
+            trace_s3: std::env::var_os("WARPPC_TRACE_S3").is_some(),
             soft_cursor: None,
         };
         v.reset();

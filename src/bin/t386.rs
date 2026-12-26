@@ -1,7 +1,7 @@
 //! Runs test386.asm (128 KB ROM build) on the CPU core.
 //! usage: t386 test386.bin
-use pc5x86::bus::Bus;
-use pc5x86::cpu::*;
+use warppc::bus::Bus;
+use warppc::cpu::*;
 
 fn main() {
     let path = std::env::args().nth(1).expect("usage: t386 test386.bin");

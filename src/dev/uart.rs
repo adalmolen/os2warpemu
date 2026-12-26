@@ -1,4 +1,4 @@
-//! 16550A UART (COM1 3F8h IRQ 4, COM2 2F8h IRQ 3). Nothing is attached:
+//! 16550A UART (COM1 3F8h IRQ 4). Nothing is attached:
 //! transmitted bytes are dropped, loopback mode works for detection.
 
 use std::collections::VecDeque;
